@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { supabasePublico } from "@/lib/supabase/publico";
-import { POR_PAGINA, type Filtros } from "./filtros";
+import { enlaceAlCatalogo, POR_PAGINA, type Filtros } from "./filtros";
 import { TAGS } from "./tags";
 
 // Lecturas del catálogo público: siempre supabasePublico() dentro de 'use cache'.
@@ -281,7 +281,7 @@ export async function obtenerBanners(): Promise<Banner[]> {
     titulo: b.titulo,
     subtitulo: b.subtitulo,
     textoBoton: b.texto_boton,
-    enlace: b.enlace,
+    enlace: b.enlace && enlaceAlCatalogo(b.enlace),
     imagenPath: b.imagen_path,
     imagenMobilePath: b.imagen_mobile_path,
     textoClaro: b.texto_claro,

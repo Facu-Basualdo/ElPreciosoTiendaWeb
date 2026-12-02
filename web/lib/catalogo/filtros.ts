@@ -54,7 +54,16 @@ export function leerFiltros(sp: SearchParams): Filtros {
   return { cat: cat && SLUG.test(cat) ? cat : null, q, orden, pagina, etiquetas };
 }
 
-export function urlDeFiltros(f: Filtros, base = "/"): string {
+/**
+ * Los links guardados cuando el catálogo era la portada ("/", "/?cat=…") apuntan ahora a
+ * /catalogo. Se usa al leer los banners: el admin pudo haber elegido "Todos los productos".
+ */
+export function enlaceAlCatalogo(enlace: string): string {
+  if (enlace === "/") return "/catalogo";
+  return enlace.startsWith("/?") ? `/catalogo${enlace.slice(1)}` : enlace;
+}
+
+export function urlDeFiltros(f: Filtros, base = "/catalogo"): string {
   const params = new URLSearchParams();
   if (f.cat) params.set("cat", f.cat);
   if (f.q) params.set("q", f.q);

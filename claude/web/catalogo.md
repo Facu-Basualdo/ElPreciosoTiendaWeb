@@ -8,12 +8,18 @@ Rutas bajo `web/app/(tienda)/`. Todas leen con funciones de `lib/catalogo/lectur
 
 | Ruta | Lecturas | Build |
 |---|---|---|
-| `/` | **El catálogo es la portada**: `buscarProductos` · `obtenerFacetas` · `obtenerCategorias`, y `obtenerBanners` arriba sólo sin filtros. Componente en `components/tienda/catalogo.tsx` | Shell estático + contenido por `searchParams` en streaming |
-| `/catalogo` | — | **Redirige a `/`** (`next.config.ts`, conserva los filtros): los links viejos siguen andando. `urlDeFiltros` arma `/?…` |
-| `/nosotros` | `obtenerValoresGrupo('base')`. La landing: ver [tema-y-marca](tema-y-marca.md#nosotros) | Estática |
+| `/` | **La portada es una landing** con la vidriera del catálogo: `obtenerFotosPortada` · `obtenerValoresGrupo('base')` · `obtenerBanners` · `buscarProductos` + `obtenerFacetas` sin filtros (la misma clave de caché que la página 1 de `/catalogo`). Ver [tema-y-marca](tema-y-marca.md#portada) | Estática (banners en su `Suspense`) |
+| `/catalogo` | `buscarProductos` · `obtenerFacetas` · `obtenerCategorias`. Componente en `components/tienda/catalogo.tsx`. `urlDeFiltros` arma `/catalogo?…` | Shell estático + contenido por `searchParams` en streaming |
+| `/nosotros` | `obtenerRecientes` · `obtenerFotosPortada`. La historia de la marca: ver [tema-y-marca](tema-y-marca.md#nosotros) | Estática |
 | `/ofertas` | `obtenerOfertas` (`p_ofertas`) | Estática |
 | `/p/[slug]` | `obtenerProducto` | `generateStaticParams` con todos los publicados; los nuevos se generan al primer pedido. **Nunca devuelve vacío** (con Cache Components el build falla): sin productos, `paramsDeSlugs` manda un slug imposible que da 404. Igual en `/combo/[slug]` |
 | `/carrito` | — (cotiza en el cliente) | Estática, `noindex`. Ver [carrito](carrito.md) |
+
+**Los links de cuando el catálogo era la portada siguen andando**: `next.config.ts`
+redirige `/` a `/catalogo` (con la query) si trae `cat`, `q`, `orden`, `pagina`, `marca`
+o el slug de un grupo del seed (`base`, `fecha`, `dije`, `color`). Un grupo nuevo no
+está en esa lista: un `/?grupo-nuevo=…` viejo cae en la landing. Los banners guardados
+con `/` o `/?…` se corrigen al leerlos (`enlaceAlCatalogo`).
 
 **Ofertas es una ruta y no un filtro del catálogo**: `?ofertas=1` sería otra clave
 reservada que ningún grupo de etiquetas podría usar como slug.
@@ -70,7 +76,7 @@ Lo mismo para client components con `useSearchParams` (`Buscador`,
 
 ## SEO
 
-- El catálogo (`/`) con búsqueda, filtros de etiquetas o `pagina > 1` → `noindex, follow`;
+- El catálogo (`/catalogo`) con búsqueda, filtros de etiquetas o `pagina > 1` → `noindex, follow`;
   canonical a la categoría limpia. Las combinaciones de filtros son infinitas y
   duplican contenido.
 - **`notFound()` dentro de un `Suspense` responde HTTP 200** (el streaming ya empezó),
@@ -78,7 +84,7 @@ Lo mismo para client components con `useSearchParams` (`Buscador`,
   comportamiento esperado de Next con streaming, no un bug; no intentes "arreglarlo"
   sacando el Suspense.
 - Un borrador (`publicado = false`) da not-found: RLS no lo devuelve a `anon`.
-- `app/sitemap.ts` lista sólo lo indexable (home, categorías, fichas, combos) con las
+- `app/sitemap.ts` lista sólo lo indexable (portada, `/catalogo`, categorías, fichas, combos) con las
   mismas lecturas cacheadas de la tienda; `app/robots.ts` excluye `/admin` y `/carrito`.
   **Las URLs salen de `NEXT_PUBLIC_SITIO_URL`**: sin ella en Vercel, el sitemap y el
   Open Graph apuntan a `localhost:3000`.
@@ -88,11 +94,12 @@ Lo mismo para client components con `useSearchParams` (`Buscador`,
 
 ## Home
 
-La portada es el catálogo: **los banners van arriba sólo en la portada limpia** (sin
-categoría, búsqueda ni filtros, página 1); con filtros estorban. Sin ningún producto
-publicado, en vez de "No hay productos con estos filtros" muestra un aviso con WhatsApp.
-El encabezado no lleva categorías (están en los filtros) sino Catálogo, Quiénes somos,
-Personalizá, Cómo comprar y Contacto (anclas de `/nosotros`). El
+La portada (`/`) es la landing; **los banners van en ella, debajo del hero**, no en
+`/catalogo`. La **vidriera** (`components/tienda/inicio/vidriera.tsx`) muestra los 12
+últimos con la tarjeta de siempre (6 en el celular), atajos a la primera característica
+que no es variante (la fecha patria; sólo opciones con productos y si hay más de una) y
+"Ver los N modelos". Sin productos publicados no aparece; en `/catalogo` limpio, en vez
+de "No hay productos con estos filtros", un aviso con WhatsApp. El
 título y botón del banner se superponen desde la tabla `banners`: **las imágenes (de
 banners y de productos) no llevan texto**; escrito en la imagen se duplica y se
 superpone con el de la tarjeta. El color del texto lo elige el admin por banner

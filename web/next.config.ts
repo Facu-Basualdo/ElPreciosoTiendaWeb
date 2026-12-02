@@ -5,9 +5,17 @@ const supabaseHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://lo
 const nextConfig: NextConfig = {
   // Lecturas del catálogo con 'use cache' + cacheTag; ver claude/web/cache-y-revalidacion.md
   cacheComponents: true,
-  // El catálogo es la portada: los links viejos a /catalogo (con sus filtros) siguen andando.
+  // El catálogo vive en /catalogo y la portada es la landing. Los links de cuando el
+  // catálogo era la portada (/?cat=…, /?q=…, /?fecha=…) siguen andando: Next pasa la
+  // query al destino. Sólo las claves conocidas: un "/" limpio es la landing.
   async redirects() {
-    return [{ source: "/catalogo", destination: "/", permanent: true }];
+    const claves = ["cat", "q", "orden", "pagina", "marca", "base", "fecha", "dije", "color"];
+    return claves.map((key) => ({
+      source: "/",
+      has: [{ type: "query" as const, key }],
+      destination: "/catalogo",
+      permanent: false,
+    }));
   },
   images: {
     remotePatterns: [

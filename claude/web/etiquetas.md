@@ -9,7 +9,7 @@ filtros en React más allá del reflejo de la URL.
 ## URL de filtros
 
 ```
-/?cat=escarapelas&fecha=25-de-mayo,9-de-julio&dije=sol&q=pin&orden=precio-asc&pagina=2
+/catalogo?cat=escarapelas&fecha=25-de-mayo,9-de-julio&dije=sol&q=pin&orden=precio-asc&pagina=2
 ```
 
 | Clave | Significado |

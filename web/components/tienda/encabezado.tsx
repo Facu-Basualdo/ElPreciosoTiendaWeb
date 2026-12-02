@@ -11,24 +11,25 @@ import { MenuMovil } from "./menu-movil";
 import { NavPrincipal, type Enlace } from "./nav-principal";
 
 const ENLACES: Enlace[] = [
-  { href: "/", texto: "Catálogo" },
+  { href: "/catalogo", texto: "Catálogo" },
   ...(SITIO.ventasAvanzadas
     ? [
         { href: "/combos", texto: "Combos" },
         { href: "/ofertas", texto: "Ofertas" },
       ]
     : []),
-  { href: "/nosotros", texto: "Quiénes somos" },
-  { href: "/nosotros#personaliza", texto: "Personalizá" },
-  { href: "/nosotros#como-comprar", texto: "Cómo comprar" },
-  { href: "/nosotros#contacto", texto: "Contacto" },
+  { href: "/#personaliza", texto: "Personalizá" },
+  { href: "/#como-comprar", texto: "Cómo comprar" },
+  { href: "/nosotros", texto: "Nosotros" },
+  { href: "/#contacto", texto: "Contacto" },
 ];
 
 /**
  * Franja azul noche arriba de todo (no fija: se va al bajar) con lo que da confianza, y
- * debajo el encabezado fijo marfil. En el celular: menú · logo · lupa · carrito. En la
- * computadora suma las secciones (con la actual marcada), el buscador, WhatsApp y
- * "Carrito". Las categorías no van acá: están en los filtros del catálogo.
+ * debajo el encabezado fijo marfil. En el celular: menú · logo · lupa · carrito. Desde lg
+ * suma las secciones (con la actual marcada); el campo de búsqueda recién desde xl (antes
+ * es la lupa) y el botón de WhatsApp desde 2xl: con todo junto a 1024–1440 px los
+ * enlaces se partían en dos líneas. Las categorías van en los filtros del catálogo.
  * Ver claude/web/tema-y-marca.md#encabezado
  */
 export function Encabezado() {
@@ -64,13 +65,13 @@ export function Encabezado() {
           <NavPrincipal enlaces={ENLACES} />
 
           {/* El buscador lee searchParams: va en Suspense para no volver dinámico el layout. */}
-          <div className="ml-auto hidden w-full max-w-sm md:block xl:max-w-md">
+          <div className="ml-auto hidden w-full min-w-0 max-w-sm xl:block 2xl:max-w-md">
             <Suspense fallback={<div className="h-10" />}>
               <Buscador />
             </Suspense>
           </div>
 
-          <div className="ml-auto flex items-center gap-1 md:ml-0 md:gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2 xl:ml-0">
             <Suspense fallback={null}>
               <BuscadorMovil />
             </Suspense>
@@ -78,7 +79,7 @@ export function Encabezado() {
               href={enlaceWhatsapp()}
               target="_blank"
               rel="noopener"
-              className={`${buttonVariants({ variant: "outline", size: "sm" })} hidden xl:inline-flex`}
+              className={`${buttonVariants({ variant: "outline", size: "sm" })} hidden 2xl:inline-flex`}
             >
               <IconoWhatsapp className="size-4" />
               WhatsApp

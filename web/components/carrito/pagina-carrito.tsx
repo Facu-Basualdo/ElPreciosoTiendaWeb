@@ -33,7 +33,7 @@ export function PaginaCarrito() {
         <ShoppingCart aria-hidden className="size-10 text-muted" />
         <h2 className="text-xl font-semibold">Tu carrito está vacío</h2>
         <p className="text-muted">Sumá productos desde el catálogo y enviá el pedido por WhatsApp.</p>
-        <NextLink href="/" className={buttonVariants({ variant: "primary" })}>
+        <NextLink href="/catalogo" className={buttonVariants({ variant: "primary" })}>
           Ver productos
         </NextLink>
       </div>
@@ -346,7 +346,7 @@ function Confirmacion({ pedido }: { pedido: PedidoConDatos }) {
           Abrir WhatsApp
         </a>
       )}
-      <NextLink href="/" className="text-sm text-muted underline underline-offset-4 hover:text-foreground">
+      <NextLink href="/catalogo" className="text-sm text-muted underline underline-offset-4 hover:text-foreground">
         Seguir comprando
       </NextLink>
     </div>

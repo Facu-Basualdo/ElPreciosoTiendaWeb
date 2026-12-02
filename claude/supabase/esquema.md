@@ -86,7 +86,7 @@ Detalle en [imagenes](imagenes.md).
 | `imagen_path` | `text` not null | Desktop, 1920×640 recomendado |
 | `imagen_mobile_path` | `text` null | Si falta, se usa la de desktop recortada con `object-cover` |
 | `texto_claro` | `boolean` | Texto blanco sobre la imagen (imagen oscura). Lo elige el admin |
-| `enlace` | `text` null | Ruta interna (`/?cat=escarapelas`) o URL externa |
+| `enlace` | `text` null | Ruta interna (`/catalogo?cat=escarapelas`; las viejas `/?…` se corrigen al leer) o URL externa |
 | `orden` | `int` | |
 | `activo` | `boolean` | |
 | `desde`, `hasta` | `timestamptz` null | Ventana de publicación. Null = sin límite |

@@ -16,7 +16,7 @@ export function Trabajos({ productos }: { productos: TarjetaProducto[] }) {
     <section id="trabajos" aria-labelledby="titulo-trabajos" className="contenedor flex scroll-mt-20 flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <TituloSeccion id="titulo-trabajos" antetitulo="Nuestros trabajos" titulo="Recién salidos de la mesa de trabajo" />
-        <NextLink href="/" className={buttonVariants({ variant: "outline" })}>
+        <NextLink href="/catalogo" className={buttonVariants({ variant: "outline" })}>
           Ver todo el catálogo
           <ArrowRight aria-hidden />
         </NextLink>

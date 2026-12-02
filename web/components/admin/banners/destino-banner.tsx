@@ -2,11 +2,12 @@
 
 import { Description, Input, Label, ListBox, Select, TextField } from "@heroui/react";
 import { useState } from "react";
+import { enlaceAlCatalogo } from "@/lib/catalogo/filtros";
 
 export type CategoriaDestino = { slug: string; nombre: string };
 
 const FIJOS = [
-  { id: "/", nombre: "Todos los productos" },
+  { id: "/catalogo", nombre: "Todos los productos" },
   { id: "/ofertas", nombre: "Ofertas" },
   { id: "/combos", nombre: "Combos" },
 ];
@@ -27,8 +28,10 @@ export function DestinoBanner({
   onChange: (enlace: string) => void;
   categorias: CategoriaDestino[];
 }) {
-  const opciones = [...FIJOS, ...categorias.map((c) => ({ id: `/?cat=${c.slug}`, nombre: `Categoría: ${c.nombre}` }))];
-  const inicial = !enlace ? NINGUNO : opciones.some((o) => o.id === enlace) ? enlace : OTRA;
+  const opciones = [...FIJOS, ...categorias.map((c) => ({ id: `/catalogo?cat=${c.slug}`, nombre: `Categoría: ${c.nombre}` }))];
+  // Un banner viejo puede tener "/" o "/?cat=…" (cuando el catálogo era la portada).
+  const actual = enlaceAlCatalogo(enlace);
+  const inicial = !enlace ? NINGUNO : opciones.some((o) => o.id === actual) ? actual : OTRA;
   const [eleccion, setEleccion] = useState(inicial);
 
   return (

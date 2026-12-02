@@ -19,7 +19,7 @@ function useBusqueda() {
 
   const buscar = (texto: string) => {
     const limpio = texto.trim();
-    router.push(limpio ? `/?q=${encodeURIComponent(limpio)}` : "/");
+    router.push(limpio ? `/catalogo?q=${encodeURIComponent(limpio)}` : "/catalogo");
   };
 
   return { valor, setValor, buscar };
@@ -68,7 +68,7 @@ export function BuscadorMovil() {
   const [abierto, setAbierto] = useState(false);
 
   return (
-    <div className="md:hidden">
+    <div className="xl:hidden">
       <Button
         isIconOnly
         variant="ghost"

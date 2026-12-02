@@ -8,7 +8,7 @@ import { enlaceWhatsapp } from "@/lib/whatsapp";
 import mesaDeTrabajo from "@/public/marca/mesa-de-trabajo.webp";
 import { TituloSeccion } from "./titulo-seccion";
 
-// Secciones fijas de la home, con los textos de la landing original de El Precioso.
+// Secciones fijas de la portada y de /nosotros, con los textos de la landing original.
 
 export function Problema() {
   return (

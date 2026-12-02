@@ -9,8 +9,8 @@ import { urlPublica } from "@/lib/supabase/storage";
 const DESFASE = ["mt-8 sm:mt-14", "", "mt-14 sm:mt-24"];
 
 /**
- * Portada de /nosotros: el texto de la marca y tres fotos reales de productos elegidos
- * a mano (SITIO.portadaNosotros), no una imagen de stock. Fondo marfil, sin video.
+ * Hero de la portada (/): el texto de la marca y tres fotos reales de productos elegidos
+ * a mano (SITIO.portadaInicio), no una imagen de stock. Fondo marfil, sin video.
  * Con menos de tres fotos queda sólo el texto.
  */
 export function Hero({ fotos }: { fotos: FotoPortada[] }) {
@@ -36,7 +36,7 @@ export function Hero({ fotos }: { fotos: FotoPortada[] }) {
             Hechos a mano, con tiempo, para los actos y las fechas patrias. Pensados para durar.
           </p>
           <div className="flex flex-wrap gap-3">
-            <NextLink href="/" className={buttonVariants({ size: "lg" })}>
+            <NextLink href="/catalogo" className={buttonVariants({ size: "lg" })}>
               Ver catálogo
               <ArrowRight aria-hidden />
             </NextLink>

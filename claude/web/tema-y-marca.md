@@ -82,22 +82,29 @@ producto también. El panel de admin sigue en Inter.
 - Animaciones con `motion-reduce:` (el video del hero se oculta, el zoom del mosaico no
   corre).
 
+## Portada
+
+La landing de El Precioso pasada a Next, repartida en dos páginas con componentes en
+`components/tienda/inicio/`. **La portada (`/`) vende y muestra el catálogo**: hero ·
+beneficios · banners · vidriera (ver [catálogo](catalogo.md#home)) · personalizá · cómo
+comprar · preguntas · contacto. El catálogo completo está en `/catalogo`. Cada sección
+tiene `id` (`catalogo`, `personaliza`, `como-comprar`, `preguntas`, `contacto`) con
+`scroll-mt` para el encabezado fijo: el encabezado enlaza ahí (`/#personaliza`).
+
 ## Nosotros
 
-`/nosotros` ("Quiénes somos") es la landing de El Precioso pasada a Next
-(`app/(tienda)/nosotros/page.tsx`, componentes en `components/tienda/inicio/`). La
-portada es el catálogo. Cada sección tiene `id` (`sobre`, `trabajos`, `personaliza`,
-`como-comprar`, `preguntas`, `contacto`) con `scroll-mt` para el encabezado fijo: el encabezado enlaza ahí.
+`/nosotros` ("Quiénes somos") cuenta la historia: título, la frase del problema, sobre
+nosotros, trabajos y contacto. Lo que vende está en la portada.
 
 | Sección | Datos |
 |---|---|
-| Hero | Fondo marfil: el texto de la marca y **tres fotos fijas**, la primera foto de los productos de `SITIO.portadaNosotros` (`obtenerFotosPortada`; escalonadas, con `priority`: son el LCP). **Fijas y no "los últimos"**: los recientes podían traer fotos mal encuadradas. Para cambiarlas se edita esa lista de slugs; un producto despublicado no aparece y con menos de tres queda sólo el texto. **Sin video**: la bandera de stock se sacó porque no mostraba el producto y pesaba 2–4 MB en el celular |
-| Problema y beneficios | Textos fijos de la landing |
-| Sobre nosotros | Historia, tres datos clave con ícono (hecho a mano, envíos y retiro, personalizados y por cantidad) y el porqué del nombre |
-| Trabajos | Fotos de los últimos publicados, **sin repetir las del hero** (`obtenerRecientes(12)` menos los slugs de la portada; `components/tienda/inicio/mas-secciones.tsx`), link a cada ficha y al catálogo. Sin productos con foto, no aparece |
-| Personalizá · Cómo comprar | Fijos. Las **bases** de "Personalizá" salen del grupo `base` (`obtenerValoresGrupo`) |
-| Preguntas frecuentes | `Disclosure` por pregunta. **Sólo lo que la tienda ya sabe**: no nombra medios de pago ni plazos (la demora usa `SITIO.demoraDias` si está cargada) |
-| Contacto | Botón de WhatsApp, horario, retiro y envíos |
+| Hero (portada) | Fondo marfil: el texto de la marca y **tres fotos fijas**, la primera foto de los productos de `SITIO.portadaInicio` (`obtenerFotosPortada`; escalonadas, con `priority`: son el LCP). **Fijas y no "los últimos"**: los recientes podían traer fotos mal encuadradas. Para cambiarlas se edita esa lista de slugs; un producto despublicado no aparece y con menos de tres queda sólo el texto. **Sin video**: la bandera de stock se sacó porque no mostraba el producto y pesaba 2–4 MB en el celular |
+| Beneficios (portada) · Problema (nosotros) | Textos fijos de la landing |
+| Sobre nosotros (nosotros) | Historia, tres datos clave con ícono (hecho a mano, envíos y retiro, personalizados y por cantidad) y el porqué del nombre |
+| Trabajos (nosotros) | Fotos de los últimos publicados, **sin repetir las del hero** (`obtenerRecientes(12)` menos los slugs de la portada; `components/tienda/inicio/mas-secciones.tsx`), link a cada ficha y al catálogo. Sin productos con foto, no aparece |
+| Personalizá · Cómo comprar (portada) | Fijos. Las **bases** de "Personalizá" salen del grupo `base` (`obtenerValoresGrupo`) |
+| Preguntas frecuentes (portada) | `Disclosure` por pregunta. **Sólo lo que la tienda ya sabe**: no nombra medios de pago ni plazos (la demora usa `SITIO.demoraDias` si está cargada) |
+| Contacto (las dos) | Botón de WhatsApp, horario, retiro y envíos |
 
 **Las reseñas de la landing no se publican**: no eran reales. Vuelven cuando haya
 reseñas de clientes de verdad.
@@ -109,14 +116,15 @@ reseñas de clientes de verdad.
 | Piso | Qué tiene |
 |---|---|
 | Franja `bg-encabezado` (h-9, **no fija**: se va al bajar) | Hecho a mano en `SITIO.ciudad` · envíos y retiro · "Pedidos por WhatsApp" en dorado. En el celular, una sola línea corta |
-| Encabezado fijo marfil (h-16) | Celular: menú · logo · lupa · carrito. `lg+`: secciones de `ENLACES` (`nav-principal.tsx`). `md+`: buscador. `xl+`: botón WhatsApp. El carrito suma el texto "Carrito" desde `md` |
+| Encabezado fijo marfil (h-16) | Celular: menú · logo · lupa · carrito. `lg+`: secciones de `ENLACES` (`nav-principal.tsx`, `whitespace-nowrap`). `xl+`: el campo de búsqueda (antes, la lupa). `2xl+`: botón WhatsApp. El carrito suma el texto "Carrito" desde `md`. **Con buscador y WhatsApp desde `md`/`xl`, a 1024–1500 px los enlaces se partían en dos líneas** ("Cómo / comprar") |
 
-**`ENLACES` es la única lista de secciones**: la usan la barra (`NavPrincipal`) y el
+**`ENLACES` es la única lista de secciones** (Catálogo · Personalizá · Cómo comprar ·
+Nosotros · Contacto): la usan la barra (`NavPrincipal`) y el
 menú del celular (`MenuMovil`). Combos y Ofertas entran sólo con
 `SITIO.ventasAvanzadas`. Las categorías no van acá: están en los filtros del catálogo.
 
 **La sección actual se marca sólo por ruta** (subrayado dorado + `aria-current`): los
-enlaces con `#` de `/nosotros` no se marcan nunca. `usePathname` va en `Suspense` con la
+enlaces con `#` de la portada no se marcan nunca. `usePathname` va en `Suspense` con la
 lista sin marcar de fallback, igual que el buscador con `searchParams`: si no, el layout
 de la tienda deja de ser estático.
 

@@ -15,8 +15,7 @@ import { enlaceWhatsapp } from "@/lib/whatsapp";
 
 type ParametrosBusqueda = Promise<Record<string, string | string[] | undefined>>;
 
-// El catálogo es la portada de la tienda (`/`). /catalogo redirige acá (next.config.ts).
-// Ver claude/web/catalogo.md
+// El catálogo vive en /catalogo; la portada (/) es la landing. Ver claude/web/catalogo.md
 export async function metadataCatalogo(searchParams: ParametrosBusqueda): Promise<Metadata> {
   const filtros = leerFiltros(await searchParams);
   const categoria = buscarCategoria(await obtenerCategorias(), filtros.cat);
@@ -24,18 +23,17 @@ export async function metadataCatalogo(searchParams: ParametrosBusqueda): Promis
   // Las combinaciones de filtros no se indexan: sólo la categoría limpia.
   const indexable = !filtros.q && Object.keys(filtros.etiquetas).length === 0 && filtros.pagina === 1;
   return {
-    // Sin categoría ni búsqueda queda el título por defecto del sitio.
-    ...(titulo ? { title: titulo } : {}),
+    title: titulo ?? "Catálogo",
     alternates: { canonical: urlDeFiltros({ ...filtros, etiquetas: {}, q: null, pagina: 1 }) },
     robots: indexable ? undefined : { index: false, follow: true },
   };
 }
 
 /** searchParams se lee dentro del Suspense: así el resto del layout queda en el shell estático. */
-export function PaginaCatalogo({ searchParams, banners }: { searchParams: ParametrosBusqueda; banners?: React.ReactNode }) {
+export function PaginaCatalogo({ searchParams }: { searchParams: ParametrosBusqueda }) {
   return (
     <Suspense fallback={<EsqueletoCatalogo />}>
-      <Catalogo searchParams={searchParams} banners={banners} />
+      <Catalogo searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -50,7 +48,7 @@ function buscarCategoria(categorias: Categoria[], slug: string | null) {
   return null;
 }
 
-async function Catalogo({ searchParams, banners }: { searchParams: ParametrosBusqueda; banners?: React.ReactNode }) {
+async function Catalogo({ searchParams }: { searchParams: ParametrosBusqueda }) {
   const filtros = leerFiltros(await searchParams);
   const [resultado, facetas, categorias] = await Promise.all([
     buscarProductos(filtros),
@@ -63,12 +61,11 @@ async function Catalogo({ searchParams, banners }: { searchParams: ParametrosBus
   // Subcategorías para navegar: las hijas de la actual, o las hermanas si es hija.
   const subcategorias = categoria?.padre ? categoria.padre.hijas : (categoria?.hijas ?? []);
   const fueraDeRango = resultado.total > 0 && filtros.pagina > resultado.paginas;
-  // Los banners sólo en la portada limpia: con filtros o búsqueda, estorban.
+  // Catálogo limpio (sin categoría, búsqueda ni filtros, página 1).
   const portada = !filtros.cat && !filtros.q && cantidadDeFiltros(filtros) === 0 && filtros.pagina === 1;
 
   return (
     <div className="contenedor py-5 sm:py-8">
-      {portada && banners}
       <header className="mb-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border pb-4">
           {categoria?.padre && (
