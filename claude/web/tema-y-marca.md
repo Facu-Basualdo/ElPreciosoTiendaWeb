@@ -13,12 +13,20 @@ oscuro ni `next-themes`.
   horario y el interruptor `ventasAvanzadas`. **El nombre no se escribe literal en ningún
   otro archivo**: metadata, logo, pie, textos de la home y la imagen para compartir lo
   leen de ahí.
-- `web/components/logo.tsx`: la palabra en mayúsculas muy pesadas con **la primera "O"
-  después del espacio reemplazada por la huella** (`components/huella.tsx`), como en la
-  plantilla. Se arma desde `SITIO.nombre`, con `role="img"` y `aria-label`: un lector de
-  pantalla dice "El Precioso", no "EL PRECI SO". Todo en `currentColor`: sobre las franjas
-  oscuras alcanza con el color del texto.
-- `web/app/icon.svg`: huella azul noche sobre círculo dorado. `app/opengraph-image.tsx`:
+- **El logo de la marca es una escarapela**: `web/public/marca/logo.svg` (borde celeste
+  plisado, "EL PRECIOSO" en curva con la O como huella, "HECHO A MANO", huella blanca al
+  centro), fondo transparente. Se redibujó de una imagen hecha con ChatGPT: la geometría
+  (ondas, pliegues, aros) es exacta y **las letras son trazados vectorizados, no texto**:
+  para cambiar una palabra hay que rehacer el SVG, no editar un `<text>`.
+- `web/components/logo.tsx`: la escarapela (`next/image`, tamaño en `em`) y al lado la
+  palabra en mayúsculas muy pesadas con **la primera "O" después del espacio reemplazada
+  por la huella** (`components/huella.tsx`). Se arma desde `SITIO.nombre`, con
+  `role="img"` y `aria-label`: un lector de pantalla dice "El Precioso", no "EL PRECI SO".
+  La palabra va en `currentColor` (sobre franjas oscuras alcanza con el color del texto);
+  la escarapela trae sus colores. En el encabezado del celular va en `text-base`: más
+  grande no entra a 360 px.
+- `web/app/icon.svg`: la escarapela **sin texto** y con el centro más grande (a 32 px las
+  letras no se leen). `app/opengraph-image.tsx`:
   fondo marfil con manchas celeste y dorada en las esquinas, "EL / PRECIOSO" en dos líneas
   con la huella y la frase. **Todo lo importante en el cuadrado central de 630×630**:
   WhatsApp, en la vista chica, recorta al centro en cuadrado (con el nombre a todo el

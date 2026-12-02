@@ -1,9 +1,12 @@
+import Image from "next/image";
 import { SITIO } from "@/lib/sitio";
 import { Huella } from "./huella";
 
-// Palabra en mayúsculas muy pesadas con la primera "O" del segundo término como huella
-// ("EL PRECI🐾SO"), como en la plantilla de las fotos. Todo en currentColor: sobre las
-// franjas oscuras basta con cambiar el color del texto. Ver claude/web/tema-y-marca.md
+// La escarapela (public/marca/logo.svg, redibujada del logo de la marca) y al lado la
+// palabra en mayúsculas muy pesadas con la primera "O" del segundo término como huella
+// ("EL PRECI🐾SO"). La escarapela trae sus propios colores; la palabra va en
+// currentColor: sobre las franjas oscuras basta con cambiar el color del texto. Todo se
+// mide en em, así que el tamaño sale del text-* de className. Ver claude/web/tema-y-marca.md
 export function Logo({ className }: { className?: string }) {
   const nombre = SITIO.nombre.toUpperCase();
   const o = nombre.indexOf("O", nombre.indexOf(" ") + 1);
@@ -12,17 +15,20 @@ export function Logo({ className }: { className?: string }) {
     <span
       role="img"
       aria-label={SITIO.nombre}
-      className={`inline-flex items-center whitespace-nowrap text-xl font-black uppercase leading-none tracking-[-0.03em] ${className ?? ""}`}
+      className={`inline-flex items-center gap-[0.4em] whitespace-nowrap text-xl font-black uppercase leading-none tracking-[-0.03em] ${className ?? ""}`}
     >
-      {o < 0 ? (
-        nombre
-      ) : (
-        <>
-          {nombre.slice(0, o)}
-          <Huella className="mx-[0.04em] size-[0.86em] -translate-y-[0.02em]" />
-          {nombre.slice(o + 1)}
-        </>
-      )}
+      <Image src="/marca/logo.svg" alt="" width={56} height={56} sizes="56px" loading="eager" className="size-[2.4em] shrink-0" />
+      <span className="inline-flex items-center">
+        {o < 0 ? (
+          nombre
+        ) : (
+          <>
+            {nombre.slice(0, o)}
+            <Huella className="mx-[0.04em] size-[0.86em] -translate-y-[0.02em]" />
+            {nombre.slice(o + 1)}
+          </>
+        )}
+      </span>
     </span>
   );
 }

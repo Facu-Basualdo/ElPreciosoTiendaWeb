@@ -57,7 +57,8 @@ export function Encabezado() {
         <div className="contenedor flex h-16 items-center gap-2 lg:gap-6">
           <MenuMovil enlaces={ENLACES} />
           <NextLink href="/" aria-label="Inicio" className="shrink-0">
-            <Logo className="text-lg sm:text-xl" />
+            {/* text-base en el celular: con la escarapela, a 360 px el encabezado no entraba. */}
+            <Logo className="text-base sm:text-xl" />
           </NextLink>
 
           <NavPrincipal enlaces={ENLACES} />
