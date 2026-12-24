@@ -71,6 +71,7 @@ ids. El `alt` es obligatorio al guardar; por defecto se propone el nombre del pr
 
 - [Imágenes (supabase)](../supabase/imagenes.md)
 - [Editor de fotos](editor-de-fotos.md)
+- [Catálogo de WhatsApp](catalogo-whatsapp.md) — las mismas fotos en JPEG para Meta
 - [HeroUI](heroui.md#excepciones-lo-que-heroui-no-trae)
 - [Caché y revalidación](cache-y-revalidacion.md)
 - [Catálogo](catalogo.md)

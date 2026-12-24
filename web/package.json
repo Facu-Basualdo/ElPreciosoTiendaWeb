@@ -36,6 +36,7 @@
     "react-dropzone": "^20.1.2",
     "react-easy-crop": "^6.2.3",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -46,7 +47,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prettier": "^3.9.9",
-    "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

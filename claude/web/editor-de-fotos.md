@@ -50,5 +50,6 @@ del producto (`components/admin/editor-foto.tsx`, funciones en `lib/admin/editor
 ## Ver también
 
 - [Imágenes](imagenes.md)
+- [Catálogo de WhatsApp](catalogo-whatsapp.md) — recorta la zona libre de la plantilla
 - [Dashboard](dashboard.md)
 - [Tema y marca](tema-y-marca.md)

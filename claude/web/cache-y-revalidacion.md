@@ -94,3 +94,4 @@ prerenderizadas figuran con revalidación de 5 m.
 - [Etiquetas y filtros](etiquetas.md)
 - [Arquitectura](../general/arquitectura.md)
 - [Promociones (web)](promociones.md)
+- [Catálogo de WhatsApp](catalogo-whatsapp.md)

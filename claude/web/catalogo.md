@@ -114,4 +114,5 @@ panel (ver [banners](banners.md)).
 - [Etiquetas y filtros](etiquetas.md)
 - [Caché y revalidación](cache-y-revalidacion.md)
 - [Variantes y stock](variantes-y-stock.md)
+- [Catálogo de WhatsApp](catalogo-whatsapp.md)
 - [HeroUI](heroui.md#links-el-punto-donde-más-se-equivoca-uno)

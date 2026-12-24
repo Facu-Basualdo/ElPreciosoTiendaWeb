@@ -10,7 +10,7 @@ Todas en `web/.env` (ignorado por git; el molde es `web/.env.example`).
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Sí | URL del proyecto. También arma `images.remotePatterns` en `next.config.ts` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sí | Key pública (`sb_publishable_…`). Viaja al navegador por diseño: la protección son grants + RLS |
-| `NEXT_PUBLIC_SITIO_URL` | Sí (Production) | URL canónica: metadata, Open Graph, sitemap, robots, JSON-LD, links de WhatsApp. Sin ella todo apunta a `localhost:3000` |
+| `NEXT_PUBLIC_SITIO_URL` | Sí (Production) | URL canónica: metadata, Open Graph, sitemap, robots, JSON-LD, links de WhatsApp y el [catálogo de WhatsApp](../web/catalogo-whatsapp.md). Sin ella todo apunta a `localhost:3000` |
 | `NEXT_PUBLIC_WHATSAPP` | Opcional | Número para los pedidos, internacional sin `+`. Sin ella se usa el de El Precioso de `lib/sitio.ts`: sirve para probar con otro número |
 | `DATABASE_URL` | **No** | Sólo la CLI de Supabase en local (migraciones, tipos, advisors). Session pooler, **puerto 5432**: la que copia el dashboard por defecto suele ser la de 6543 (transaction), que la CLI no soporta |
 | `SUPABASE_SECRET_KEY` | **No** | Sólo el script local `crear-admin.mjs`. **La app no la importa** |

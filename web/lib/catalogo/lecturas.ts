@@ -112,6 +112,64 @@ export async function obtenerRecientes(limite = 10): Promise<TarjetaProducto[]> 
   return ((data ?? []) as FilaBusqueda[]).map(aTarjeta);
 }
 
+export type ArticuloMeta = {
+  id: string;
+  slug: string;
+  nombre: string;
+  descripcion: string;
+  precio: number;
+  precioVaria: boolean;
+  disponible: boolean;
+  /** Paths en orden: la primera es la principal. */
+  fotos: string[];
+};
+
+/**
+ * Todos los publicados con precio, para el catálogo de WhatsApp (app/meta/catalogo.csv).
+ * Los "Precio a consultar" (0) quedan afuera: ahí saldrían como "$ 0".
+ */
+export async function obtenerArticulosMeta(): Promise<ArticuloMeta[]> {
+  "use cache";
+  cacheLife(VIDA_PRECIOS);
+  cacheTag(TAGS.productos, TAGS.promociones);
+
+  const TOPE_RPC = 100;
+  const filas: FilaBusqueda[] = [];
+  for (let tanda: FilaBusqueda[] = [], offset = 0; offset === 0 || tanda.length === TOPE_RPC; offset += TOPE_RPC) {
+    const { data, error } = await supabasePublico().rpc("buscar_productos", {
+      p_orden: "recientes",
+      p_limite: TOPE_RPC,
+      p_offset: offset,
+    });
+    if (error) throw new Error(`artículos de Meta: ${error.message}`);
+    tanda = (data ?? []) as FilaBusqueda[];
+    filas.push(...tanda);
+  }
+
+  const { data: detalles, error } = await supabasePublico()
+    .from("productos")
+    .select("id, descripcion_texto, imagenes:producto_imagenes(path, orden)");
+  if (error) throw new Error(`detalles de Meta: ${error.message}`);
+  const detalleDe = new Map(detalles.map((d) => [d.id, d]));
+
+  return filas.flatMap((f) => {
+    const detalle = detalleDe.get(f.id);
+    if (!detalle || Number(f.precio_desde) <= 0) return [];
+    return [
+      {
+        id: f.id,
+        slug: f.slug,
+        nombre: f.nombre,
+        descripcion: detalle.descripcion_texto ?? "",
+        precio: Number(f.precio_desde),
+        precioVaria: f.precio_varia,
+        disponible: f.disponible,
+        fotos: detalle.imagenes.toSorted((a, b) => a.orden - b.orden).map((i) => i.path),
+      },
+    ];
+  });
+}
+
 export type FotoPortada = { slug: string; nombre: string; path: string; alt: string };
 
 /** Primera foto de cada producto pedido (sólo publicados: la RLS filtra), en el orden de `slugs`. */
