@@ -40,7 +40,7 @@ export function ListaPedidos({ pedidos }: { pedidos: FilaPedido[] }) {
         <span>Pedido</span>
         <span>Fecha</span>
         <span>Cliente</span>
-        <span>Unidades</span>
+        <span>Cantidad</span>
         <span>Total</span>
         <span>Estado</span>
       </div>
@@ -67,7 +67,7 @@ function Fila({ pedido: p }: { pedido: FilaPedido }) {
         {p.fecha}
         <span className="md:hidden">
           {" "}
-          · {p.unidades} u. · {formatearPrecio(p.total)}
+          · {p.unidades} {p.unidades === 1 ? "producto" : "productos"} · {formatearPrecio(p.total)}
         </span>
       </span>
       <span className="flex-1 truncate md:flex-none">{p.nombre}</span>

@@ -1,17 +1,56 @@
 // Funciones del editor de fotos del panel: quitar el fondo, recortar lo transparente,
-// ajustar brillo/contraste/saturación y componer sobre la plantilla de marca.
+// ajustar brillo/contraste/saturación y componer sobre un fondo de la marca.
 // Todo corre en el navegador. Ver claude/web/editor-de-fotos.md
 
-/** Tamaño de la foto final: el de la plantilla y el formato `producto` (9:16). */
+/** Tamaño de la foto final: el de los fondos y el formato `producto` (9:16). */
 export const LIENZO = { ancho: 1080, alto: 1920 } as const;
 
-/**
- * Zona libre de la plantilla, en fracciones del lienzo: entre la bandera y el logo
- * (arriba) y la moneda (abajo). El objeto se ubica centrado ahí al empezar.
- */
-export const ZONA = { x: 0.08, y: 0.36, ancho: 0.84, alto: 0.5 } as const;
+/** Fracciones del lienzo. */
+type Zona = { x: number; y: number; ancho: number; alto: number };
+export type Fondo = {
+  id: string;
+  /** Cómo lo ve la dueña en el selector. */
+  nombre: string;
+  archivo: string;
+  /**
+   * Lugar libre del dibujo: el prendedor arranca centrado ahí. Entre 0.2552 y 0.88 de alto
+   * (px 490 a 1690): es lo que recorta el catálogo de WhatsApp (app/meta/foto).
+   */
+  zona: Zona;
+  sombra: { color: string; difuminado: number; caida: number };
+};
 
-export const PLANTILLA = "/marca/plantilla.webp";
+/**
+ * Los fondos que se pueden elegir; el primero es el de siempre. Para sumar uno: la imagen
+ * 1080×1920 en public/marca y una fila acá. Ver claude/web/editor-de-fotos.md#fondos
+ */
+export const FONDOS: readonly Fondo[] = [
+  {
+    id: "acuarela",
+    nombre: "Bandera",
+    archivo: "/marca/plantilla.webp",
+    // Entre la bandera y el logo (arriba) y la moneda (abajo).
+    zona: { x: 0.08, y: 0.36, ancho: 0.84, alto: 0.5 },
+    sombra: { color: "rgba(14, 27, 44, 0.32)", difuminado: 28, caida: 16 },
+  },
+  {
+    id: "cinta",
+    nombre: "Cinta",
+    archivo: "/marca/fondo-cinta.webp",
+    // A la derecha de la cinta, entre el nombre (arriba) y la frase (abajo).
+    zona: { x: 0.225, y: 0.2552, ancho: 0.74, alto: 0.6248 },
+    // Sobre azul noche la sombra de la acuarela no se ve: va más negra y más abierta.
+    sombra: { color: "rgba(3, 8, 16, 0.6)", difuminado: 46, caida: 22 },
+  },
+  {
+    id: "corazones",
+    nombre: "Corazones",
+    archivo: "/marca/fondo-corazones.webp",
+    // Sobre la pincelada: entre la escarapela (arriba) y "Hecho a mano" (abajo).
+    zona: { x: 0.125, y: 0.2552, ancho: 0.75, alto: 0.5648 },
+    sombra: { color: "rgba(18, 52, 96, 0.38)", difuminado: 34, caida: 18 },
+  },
+];
 
 /** Centro (px del lienzo), escala sobre el tamaño del objeto y giro en grados. */
 export type Transformacion = { cx: number; cy: number; escala: number; angulo: number };
@@ -156,35 +195,51 @@ export function aplicarAjustes(origen: HTMLCanvasElement, { brillo, contraste, s
   return salida;
 }
 
-/** El objeto centrado en la zona libre, lo más grande posible sin salirse. */
-export function transformacionInicial(objeto: { width: number; height: number }): Transformacion {
-  const zw = ZONA.ancho * LIENZO.ancho;
-  const zh = ZONA.alto * LIENZO.alto;
+/** El objeto centrado en la zona libre del fondo, lo más grande posible sin salirse. */
+export function transformacionInicial(objeto: { width: number; height: number }, { zona }: Fondo): Transformacion {
   return {
-    cx: (ZONA.x + ZONA.ancho / 2) * LIENZO.ancho,
-    cy: (ZONA.y + ZONA.alto / 2) * LIENZO.alto,
-    escala: Math.min(zw / objeto.width, zh / objeto.height),
+    cx: (zona.x + zona.ancho / 2) * LIENZO.ancho,
+    cy: (zona.y + zona.alto / 2) * LIENZO.alto,
+    escala: Math.min((zona.ancho * LIENZO.ancho) / objeto.width, (zona.alto * LIENZO.alto) / objeto.height),
     angulo: 0,
   };
 }
 
-/** Plantilla de fondo + objeto transformado, con sombra suave para que no parezca pegado. */
+/**
+ * Al cambiar de fondo, lo que ya se acomodó se conserva: el mismo corrimiento, tamaño
+ * relativo y giro, medidos desde la zona libre del fondo nuevo.
+ */
+export function pasarAFondo(t: Transformacion, objeto: { width: number; height: number }, de: Fondo, a: Fondo): Transformacion {
+  const antes = transformacionInicial(objeto, de);
+  const ahora = transformacionInicial(objeto, a);
+  return {
+    cx: ahora.cx + t.cx - antes.cx,
+    cy: ahora.cy + t.cy - antes.cy,
+    escala: t.escala * (ahora.escala / antes.escala),
+    angulo: t.angulo,
+  };
+}
+
+/** Un fondo con su imagen ya cargada. */
+export type FondoCargado = { fondo: Fondo; imagen: HTMLImageElement };
+
+/** Fondo + objeto transformado, con sombra suave para que no parezca pegado. */
 export function dibujar(
   ctx: CanvasRenderingContext2D,
-  plantilla: HTMLImageElement,
+  { fondo, imagen }: FondoCargado,
   objeto: HTMLCanvasElement,
   t: Transformacion,
   sombra: boolean,
 ) {
   ctx.clearRect(0, 0, LIENZO.ancho, LIENZO.alto);
-  ctx.drawImage(plantilla, 0, 0, LIENZO.ancho, LIENZO.alto);
+  ctx.drawImage(imagen, 0, 0, LIENZO.ancho, LIENZO.alto);
   ctx.save();
   ctx.translate(t.cx, t.cy);
   ctx.rotate((t.angulo * Math.PI) / 180);
   if (sombra) {
-    ctx.shadowColor = "rgba(14, 27, 44, 0.32)";
-    ctx.shadowBlur = 28;
-    ctx.shadowOffsetY = 16;
+    ctx.shadowColor = fondo.sombra.color;
+    ctx.shadowBlur = fondo.sombra.difuminado;
+    ctx.shadowOffsetY = fondo.sombra.caida;
   }
   const w = objeto.width * t.escala;
   const h = objeto.height * t.escala;
@@ -194,13 +249,13 @@ export function dibujar(
 }
 
 /** La foto final en WebP 1080×1920, lista para subir como imagen de producto. */
-export function exportar(plantilla: HTMLImageElement, objeto: HTMLCanvasElement, t: Transformacion, sombra: boolean): Promise<Blob> {
+export function exportar(fondo: FondoCargado, objeto: HTMLCanvasElement, t: Transformacion, sombra: boolean): Promise<Blob> {
   const lienzo = document.createElement("canvas");
   lienzo.width = LIENZO.ancho;
   lienzo.height = LIENZO.alto;
   const ctx = lienzo.getContext("2d");
   if (!ctx) return Promise.reject(new Error("Canvas no disponible"));
-  dibujar(ctx, plantilla, objeto, t, sombra);
+  dibujar(ctx, fondo, objeto, t, sombra);
   return new Promise((resolver, rechazar) =>
     lienzo.toBlob((b) => (b ? resolver(b) : rechazar(new Error("No se pudo exportar"))), "image/webp", 0.88),
   );

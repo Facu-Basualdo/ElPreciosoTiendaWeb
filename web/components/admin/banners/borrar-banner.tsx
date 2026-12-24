@@ -15,8 +15,8 @@ export function BorrarBanner({ id, nombre }: { id: string; nombre: string }) {
   return (
     <Seccion
       id="borrar"
-      titulo="Borrar banner"
-      descripcion="Para sacarlo de la home sin perderlo, apagá «Activo»."
+      titulo="Borrar el cartel"
+      descripcion="Para sacarlo de la portada sin perderlo, apagá «Mostrar en la portada»."
       acciones={
         <Button variant="danger-soft" onPress={() => setAbierto(true)}>
           <TrashBin />
@@ -31,7 +31,7 @@ export function BorrarBanner({ id, nombre }: { id: string; nombre: string }) {
               <AlertDialog.Icon status="danger" />
               <AlertDialog.Heading>¿Borrar «{nombre}»?</AlertDialog.Heading>
             </AlertDialog.Header>
-            <AlertDialog.Body>Se borran el banner y sus imágenes. No se puede deshacer.</AlertDialog.Body>
+            <AlertDialog.Body>Se borran el cartel y sus imágenes. No se puede deshacer.</AlertDialog.Body>
             <AlertDialog.Footer>
               <Button variant="ghost" onPress={() => setAbierto(false)}>
                 Cancelar
@@ -43,7 +43,7 @@ export function BorrarBanner({ id, nombre }: { id: string; nombre: string }) {
                   iniciar(async () => {
                     const r = await borrarBanner(id);
                     if (!r.ok) return void toast.danger(r.error);
-                    toast("Banner borrado");
+                    toast("Cartel borrado");
                     router.replace("/admin/banners");
                   })
                 }

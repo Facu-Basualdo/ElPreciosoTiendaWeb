@@ -2,7 +2,7 @@
 
 [← Índice web](INDICE.md)
 
-`/admin/finanzas` (`app/admin/(panel)/finanzas/`, componentes en
+`/admin/finanzas`, en pantalla **"Ventas y gastos"** (`app/admin/(panel)/finanzas/`, componentes en
 `components/admin/finanzas/`): cuánto entró, cuánto salió y qué se vendió, por mes. Los
 totales los calcula la base (`finanzas_por_mes`, ver
 [supabase](../supabase/finanzas.md)); la página sólo resta ingresos menos gastos para
@@ -13,11 +13,11 @@ las cifras de arriba.
 | Parte | Detalle |
 |---|---|
 | Mes | `?mes=YYYY-MM` (por defecto el actual en Argentina), flechas anterior/siguiente. `lib/admin/finanzas.ts` arma rangos y nombres |
-| Cifras | Ingresos (pedidos entregados + fuera de la web), gastos y resultado (ingresos − gastos) |
+| Cifras | "Entró" (pedidos entregados + fuera de la tienda), "Gastaste" y "Te quedó" (la resta) |
 | Últimos 12 meses | `GraficoMeses`: barras de ingresos y gastos, un solo eje en pesos, tooltip con hover o foco, tabla con los mismos números en un `Disclosure` |
-| Cargar gasto o ingreso | `AltaMovimiento`: tipo, monto, fecha, categoría (cambia según el tipo), medio, nota |
+| Anotar un gasto o una venta | `AltaMovimiento`: tipo, monto, fecha, categoría (cambia según el tipo), medio, nota |
 | Más vendidos | `finanzas_mas_vendidos` de los últimos 12 meses |
-| Movimientos del mes | Lista con borrar (con confirmación) y **Exportar CSV** |
+| Lo que anotaste | Lista con borrar (con confirmación) y **Descargar para Excel** (CSV) |
 
 ## Lo que no es obvio
 

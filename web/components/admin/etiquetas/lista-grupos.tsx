@@ -37,34 +37,33 @@ export function ListaGrupos({ grupos }: { grupos: GrupoListado[] }) {
   return (
     <ol className="flex flex-col divide-y divide-separator rounded-tarjeta border border-border bg-surface">
       {orden.map((g, n) => (
-        <li key={g.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <li key={g.id} className="flex items-center gap-3 px-4 py-3">
           <IconoGrupo nombre={g.icono} className="size-5 shrink-0 text-muted" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <NextLink href={`/admin/etiquetas/${g.id}`} className="font-medium hover:underline">
-              {g.nombre}
+            <NextLink href={`/admin/etiquetas/${g.id}`} className="flex min-h-11 flex-col justify-center hover:underline">
+              <span className="font-medium">{g.nombre}</span>
+              <span className="text-sm text-muted">
+                {g.etiquetas} {g.etiquetas === 1 ? "opción" : "opciones"}
+              </span>
             </NextLink>
+            <div className="flex flex-wrap gap-1.5 empty:hidden">
+              {g.esMarca && <Chip size="sm">Marca</Chip>}
+              {g.esVariante && <Chip size="sm">Con precio propio</Chip>}
+              {!g.visibleEnFiltros && (
+                <Chip size="sm" variant="tertiary">
+                  No se filtra
+                </Chip>
+              )}
+              {!g.visibleEnFicha && (
+                <Chip size="sm" variant="tertiary">
+                  No se ve en el producto
+                </Chip>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {g.esMarca && <Chip size="sm">Marca</Chip>}
-            {g.esVariante && <Chip size="sm">Variante</Chip>}
-            {!g.visibleEnFiltros && (
-              <Chip size="sm" variant="tertiary">
-                Oculto en filtros
-              </Chip>
-            )}
-            {!g.visibleEnFicha && (
-              <Chip size="sm" variant="tertiary">
-                Oculto en ficha
-              </Chip>
-            )}
-          </div>
-          <span className="w-24 text-right text-sm tabular-nums text-muted">
-            {g.etiquetas} {g.etiquetas === 1 ? "valor" : "valores"}
-          </span>
           <div className="flex">
             <Button
               isIconOnly
-              size="sm"
               variant="ghost"
               aria-label={`Subir ${g.nombre}`}
               isDisabled={g.esMarca || n === 0 || orden[n - 1]?.esMarca}
@@ -74,7 +73,6 @@ export function ListaGrupos({ grupos }: { grupos: GrupoListado[] }) {
             </Button>
             <Button
               isIconOnly
-              size="sm"
               variant="ghost"
               aria-label={`Bajar ${g.nombre}`}
               isDisabled={g.esMarca || n === orden.length - 1}

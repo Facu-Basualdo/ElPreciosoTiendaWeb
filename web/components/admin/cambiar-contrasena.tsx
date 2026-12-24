@@ -18,7 +18,7 @@ export function CambiarContrasena() {
         iniciar(async () => {
           const r = await cambiarContrasena({ actual, nueva, repetida });
           if (!r.ok) return void toast.danger(r.error);
-          toast.success("Listo: tu contraseña nueva ya vale para el próximo ingreso.");
+          toast.success("Listo: la próxima vez entrá con la contraseña nueva.");
           setActual("");
           setNueva("");
           setRepetida("");
@@ -26,11 +26,11 @@ export function CambiarContrasena() {
       }}
     >
       <TextField isRequired type="password" value={actual} onChange={setActual} autoComplete="current-password">
-        <Label>Contraseña actual</Label>
+        <Label>La contraseña que usás ahora</Label>
         <Input />
       </TextField>
       <TextField isRequired type="password" value={nueva} onChange={setNueva} minLength={8} autoComplete="new-password">
-        <Label>Contraseña nueva</Label>
+        <Label>La contraseña nueva</Label>
         <Input />
         <Description>Al menos 8 caracteres.</Description>
       </TextField>

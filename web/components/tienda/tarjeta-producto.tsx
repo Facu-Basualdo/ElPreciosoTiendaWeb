@@ -1,12 +1,12 @@
 import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import Image from "next/image";
 import NextLink from "next/link";
 import { BotonAgregar } from "@/components/carrito/boton-agregar";
 import type { TarjetaProducto as Datos } from "@/lib/catalogo/lecturas";
 import { SITIO } from "@/lib/sitio";
 import { urlPublica } from "@/lib/supabase/storage";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
+import { FotoConReintento } from "./foto-con-reintento";
 import { Precio, sinPrecio } from "./precio";
 
 // Una sola variante de `sizes` para las grillas: cada combinación distinta consume
@@ -28,7 +28,7 @@ export function TarjetaProducto({ producto, prioridad = false }: { producto: Dat
         className="relative block aspect-[9/16] w-full shrink-0 bg-surface-secondary"
       >
         {producto.imagen ? (
-          <Image
+          <FotoConReintento
             src={urlPublica(producto.imagen.path)}
             alt=""
             fill

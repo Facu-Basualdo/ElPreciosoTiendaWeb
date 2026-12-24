@@ -26,15 +26,20 @@ export type EtiquetaConUso = {
   usos: number;
 };
 
-/** Categorías con su jerarquía en el nombre ("Ropa › Remeras"), para elegir dónde se usa un grupo. */
+/**
+ * Categorías con su jerarquía en el nombre ("Ropa › Remeras"), para elegir dónde se usa un
+ * grupo. `conElegidas`: ya tiene grupos elegidos, así que un grupo nuevo no aparece en sus
+ * productos si no se lo suma (la que no tiene ninguno los muestra todos).
+ */
 export async function categoriasParaGrupos(supabase: Cliente) {
-  const { data } = await supabase.from("categorias").select("id, nombre, padre_id, orden").order("orden");
+  const { data } = await supabase.from("categorias").select("id, nombre, padre_id, orden, categoria_grupos(count)").order("orden");
   const cats = data ?? [];
+  const conElegidas = (c: (typeof cats)[number]) => (c.categoria_grupos[0]?.count ?? 0) > 0;
   return cats
     .filter((c) => !c.padre_id)
     .flatMap((r) => [
-      { id: r.id, nombre: r.nombre },
-      ...cats.filter((c) => c.padre_id === r.id).map((c) => ({ id: c.id, nombre: `${r.nombre} › ${c.nombre}` })),
+      { id: r.id, nombre: r.nombre, conElegidas: conElegidas(r) },
+      ...cats.filter((c) => c.padre_id === r.id).map((c) => ({ id: c.id, nombre: `${r.nombre} › ${c.nombre}`, conElegidas: conElegidas(c) })),
     ]);
 }
 

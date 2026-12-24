@@ -27,7 +27,7 @@ export function ListaMovimientos({ movimientos }: { movimientos: Movimiento[] })
   const [pendiente, iniciar] = useTransition();
   const [borrar, setBorrar] = useState<Movimiento | null>(null);
 
-  if (!movimientos.length) return <p className="text-sm text-muted">No hay movimientos cargados este mes.</p>;
+  if (!movimientos.length) return <p className="text-sm text-muted">Todavía no anotaste nada este mes.</p>;
 
   return (
     <>
@@ -38,7 +38,7 @@ export function ListaMovimientos({ movimientos }: { movimientos: Movimiento[] })
               <span className="flex items-center gap-2 text-sm font-medium">
                 {etiquetaCategoria(m.tipo, m.categoria)}
                 <Chip size="sm" variant={m.tipo === "gasto" ? "secondary" : "primary"}>
-                  {m.tipo === "gasto" ? "Gasto" : "Ingreso"}
+                  {m.tipo === "gasto" ? "Gasto" : "Venta"}
                 </Chip>
               </span>
               <span className="truncate text-xs text-muted">
@@ -49,7 +49,7 @@ export function ListaMovimientos({ movimientos }: { movimientos: Movimiento[] })
               {m.tipo === "gasto" ? "-" : "+"}
               {formatearPrecio(m.monto)}
             </span>
-            <Button isIconOnly size="sm" variant="ghost" aria-label={`Borrar ${etiquetaCategoria(m.tipo, m.categoria)} del ${fecha(m.fecha)}`} onPress={() => setBorrar(m)}>
+            <Button isIconOnly variant="ghost" aria-label={`Borrar ${etiquetaCategoria(m.tipo, m.categoria)} del ${fecha(m.fecha)}`} onPress={() => setBorrar(m)}>
               <TrashBin />
             </Button>
           </li>
@@ -61,7 +61,7 @@ export function ListaMovimientos({ movimientos }: { movimientos: Movimiento[] })
           <AlertDialog.Dialog>
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>¿Borrar este movimiento?</AlertDialog.Heading>
+              <AlertDialog.Heading>¿Borrar lo que anotaste?</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
               {borrar && `${etiquetaCategoria(borrar.tipo, borrar.categoria)} del ${fecha(borrar.fecha)} por ${formatearPrecio(borrar.monto)}.`}
@@ -80,7 +80,7 @@ export function ListaMovimientos({ movimientos }: { movimientos: Movimiento[] })
                     const r = await borrarMovimiento(id);
                     if (!r.ok) return void toast.danger(r.error);
                     setBorrar(null);
-                    toast("Movimiento borrado");
+                    toast("Borrado");
                     router.refresh();
                   });
                 }}
@@ -130,7 +130,7 @@ export function ExportarCsv({ mes, pedidos, movimientos }: { mes: string; pedido
   return (
     <Button variant="outline" size="sm" onPress={descargar} isDisabled={!pedidos.length && !movimientos.length}>
       <ArrowDownToSquare />
-      Exportar CSV
+      Descargar para Excel
     </Button>
   );
 }

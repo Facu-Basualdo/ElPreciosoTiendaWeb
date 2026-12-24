@@ -1,23 +1,20 @@
-import { ArrowLeft } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
 import type { Metadata } from "next";
-import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BorrarBanner } from "@/components/admin/banners/borrar-banner";
 import { FormularioBanner } from "@/components/admin/banners/formulario-banner";
+import { Volver } from "@/components/admin/volver";
 import { requerirAdmin } from "@/lib/auth";
 import { destinosBanner } from "@/lib/admin/banners";
 import { aDia } from "@/lib/admin/fechas";
 
-export const metadata: Metadata = { title: "Editar banner" };
+export const metadata: Metadata = { title: "Editar cartel" };
 
 export default function PaginaEditarBanner(props: PageProps<"/admin/banners/[id]">) {
   return (
     <div className="flex flex-col gap-5">
-      <NextLink href="/admin/banners" className="flex items-center gap-2 self-start text-sm text-muted hover:text-foreground">
-        <ArrowLeft className="size-4" /> Banners
-      </NextLink>
+      <Volver href="/admin/banners">Carteles</Volver>
       <Suspense
         fallback={
           <div className="flex flex-col gap-5">
@@ -54,10 +51,10 @@ async function Edicion({ params }: { params: PageProps<"/admin/banners/[id]">["p
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{b.titulo ?? "Banner sin título"}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{b.titulo ?? "Cartel sin título"}</h1>
       {/* key: después de guardar, router.refresh() trae los datos nuevos y el formulario se reinicia con ellos. */}
       <FormularioBanner key={JSON.stringify(banner)} banner={banner} nuevo={false} categorias={await destinosBanner(supabase)} />
-      <BorrarBanner id={b.id} nombre={b.titulo ?? "este banner"} />
+      <BorrarBanner id={b.id} nombre={b.titulo ?? "este cartel"} />
     </>
   );
 }

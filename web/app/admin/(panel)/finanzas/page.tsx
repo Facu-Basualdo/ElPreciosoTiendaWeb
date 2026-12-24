@@ -7,20 +7,21 @@ import { Suspense } from "react";
 import { AltaMovimiento } from "@/components/admin/finanzas/alta-movimiento";
 import { GraficoMeses } from "@/components/admin/finanzas/grafico-meses";
 import { ExportarCsv, ListaMovimientos } from "@/components/admin/finanzas/lista-movimientos";
+import { EncabezadoPagina } from "@/components/admin/encabezado-pagina";
 import { Seccion } from "@/components/admin/seccion";
 import { finDia, inicioDia, aDia } from "@/lib/admin/fechas";
 import { correrMes, etiquetaMes, hoy, mesElegido, rangoMes } from "@/lib/admin/finanzas";
 import { requerirAdmin } from "@/lib/auth";
 import { formatearPrecio } from "@/lib/formato";
 
-export const metadata: Metadata = { title: "Finanzas" };
+export const metadata: Metadata = { title: "Ventas y gastos" };
 
 // Ingresos = pedidos ENTREGADOS (por fecha de entrega) + ingresos cargados a mano.
 // Los totales los calcula la base (finanzas_por_mes). Ver claude/web/finanzas.md
 export default function PaginaFinanzas(props: PageProps<"/admin/finanzas">) {
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Finanzas</h1>
+      <EncabezadoPagina tema="finanzas" />
       <Suspense fallback={<Skeleton className="h-96 rounded-tarjeta" />}>
         <Contenido searchParams={props.searchParams} />
       </Suspense>
@@ -53,7 +54,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/admin/fin
       .order("entregado_en"),
   ]);
   if (porMes.error || vendidos.error || movimientos.error || entregados.error) {
-    return <p className="text-danger">No se pudieron leer las finanzas.</p>;
+    return <p className="text-danger">No se pudieron leer las ventas y los gastos.</p>;
   }
 
   const meses = porMes.data.map((f) => ({
@@ -81,40 +82,48 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/admin/fin
   return (
     <>
       <nav aria-label="Mes" className="flex items-center gap-2">
-        <NextLink href={`/admin/finanzas?mes=${correrMes(mes, -1)}`} aria-label="Mes anterior" className={buttonVariants({ isIconOnly: true, variant: "outline", size: "sm" })}>
+        <NextLink href={`/admin/finanzas?mes=${correrMes(mes, -1)}`} aria-label="Mes anterior" className={buttonVariants({ isIconOnly: true, variant: "outline" })}>
           <ChevronLeft />
         </NextLink>
         <p className="min-w-40 text-center font-medium" aria-live="polite">
           {etiquetaMes(mes)}
         </p>
         {esMesActual ? (
-          <span aria-hidden className={`${buttonVariants({ isIconOnly: true, variant: "outline", size: "sm" })} pointer-events-none opacity-40`}>
+          <span aria-hidden className={`${buttonVariants({ isIconOnly: true, variant: "outline" })} pointer-events-none opacity-40`}>
             <ChevronRight />
           </span>
         ) : (
-          <NextLink href={`/admin/finanzas?mes=${correrMes(mes, 1)}`} aria-label="Mes siguiente" className={buttonVariants({ isIconOnly: true, variant: "outline", size: "sm" })}>
+          <NextLink href={`/admin/finanzas?mes=${correrMes(mes, 1)}`} aria-label="Mes siguiente" className={buttonVariants({ isIconOnly: true, variant: "outline" })}>
             <ChevronRight />
           </NextLink>
         )}
       </nav>
 
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         <Cifra
-          titulo="Ingresos"
+          titulo="Entró"
           valor={ingresos}
-          detalle={`${actual.pedidos} ${actual.pedidos === 1 ? "pedido entregado" : "pedidos entregados"}${actual.otros ? ` + ${formatearPrecio(actual.otros)} fuera de la web` : ""}`}
+          detalle={`${actual.pedidos} ${actual.pedidos === 1 ? "pedido entregado" : "pedidos entregados"}${actual.otros ? ` + ${formatearPrecio(actual.otros)} fuera de la tienda` : ""}`}
         />
-        <Cifra titulo="Gastos" valor={actual.gastos} detalle="Cargados a mano" />
-        <Cifra titulo="Resultado" valor={resultado} detalle="Ingresos menos gastos" destacada />
+        <Cifra titulo="Gastaste" valor={actual.gastos} detalle="Los gastos que anotaste" />
+        <Cifra titulo="Te quedó" valor={resultado} detalle="Lo que entró menos lo que gastaste" destacada />
       </dl>
 
-      <Seccion titulo="Últimos 12 meses" descripcion="Pasá el dedo o el mouse por cada mes para ver el detalle.">
-        <GraficoMeses filas={meses.map((m) => ({ mes: m.mes, ingresos: m.ventas + m.otros, gastos: m.gastos }))} />
-      </Seccion>
-
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
-        <Seccion id="cargar" titulo="Cargar gasto o ingreso" descripcion="Los pedidos entregados ya cuentan solos: acá va lo que pasa fuera de la web.">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <Seccion id="cargar" titulo="Anotar un gasto o una venta" descripcion="Los pedidos entregados ya se suman solos. Acá anotás lo demás: gastos, ferias y ventas en mano.">
           <AltaMovimiento hoy={hoy()} />
+        </Seccion>
+        <Seccion
+          titulo={`Lo que anotaste en ${etiquetaMes(mes).toLowerCase()}`}
+          acciones={<ExportarCsv mes={mes} pedidos={listaPedidos} movimientos={listaMovimientos} />}
+        >
+          <ListaMovimientos movimientos={listaMovimientos} />
+        </Seccion>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Seccion titulo="Últimos 12 meses" descripcion="Tocá un mes para ver cuánto entró y cuánto gastaste.">
+          <GraficoMeses filas={meses.map((m) => ({ mes: m.mes, ingresos: m.ventas + m.otros, gastos: m.gastos }))} />
         </Seccion>
         <Seccion titulo="Más vendidos" descripcion="Pedidos entregados en los últimos 12 meses.">
           {vendidos.data.length ? (
@@ -134,20 +143,13 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/admin/fin
           )}
         </Seccion>
       </div>
-
-      <Seccion
-        titulo={`Movimientos de ${etiquetaMes(mes).toLowerCase()}`}
-        acciones={<ExportarCsv mes={mes} pedidos={listaPedidos} movimientos={listaMovimientos} />}
-      >
-        <ListaMovimientos movimientos={listaMovimientos} />
-      </Seccion>
     </>
   );
 }
 
 function Cifra({ titulo, valor, detalle, destacada = false }: { titulo: string; valor: number | null; detalle: string; destacada?: boolean }) {
   return (
-    <div className={`flex flex-col gap-1 rounded-tarjeta border p-5 ${destacada ? "border-transparent bg-encabezado text-encabezado-foreground" : "border-border bg-surface"}`}>
+    <div className={`flex flex-col gap-1 rounded-tarjeta border p-4 sm:p-5 ${destacada ? "col-span-2 border-transparent sm:col-span-1 bg-encabezado text-encabezado-foreground" : "border-border bg-surface"}`}>
       <dt className={`text-sm ${destacada ? "text-white/70" : "text-muted"}`}>{titulo}</dt>
       <dd className="text-2xl font-semibold tabular-nums tracking-tight">{valor === null ? "—" : formatearPrecio(valor)}</dd>
       <dd className={`text-xs ${destacada ? "text-white/60" : "text-muted"}`}>{detalle}</dd>

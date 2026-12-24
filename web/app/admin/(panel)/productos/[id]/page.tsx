@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRightFromSquare } from "@gravity-ui/icons";
+import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { Chip, Disclosure, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import type { Metadata } from "next";
@@ -13,7 +13,10 @@ import { FormularioDatos } from "@/components/admin/productos/formulario-datos";
 import { ProveedorGuardado } from "@/components/admin/productos/guardado";
 import { HistorialStock } from "@/components/admin/productos/historial-stock";
 import { GaleriaAdmin } from "@/components/admin/galeria-admin";
+import { Volver } from "@/components/admin/volver";
 import { requerirAdmin } from "@/lib/auth";
+import { NOMBRE_BORRADOR } from "@/lib/admin/completar";
+import { SITIO } from "@/lib/sitio";
 import {
   obtenerCatalogosAdmin,
   obtenerProductoAdmin,
@@ -35,12 +38,7 @@ export default function PaginaEditarProducto(
 ) {
   return (
     <div className="flex flex-col gap-5">
-      <NextLink
-        href="/admin/productos"
-        className="flex items-center gap-2 self-start text-sm text-muted hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" /> Productos
-      </NextLink>
+      <Volver href="/admin/productos">Productos</Volver>
       <Suspense
         fallback={
           <div className="flex flex-col gap-5">
@@ -79,7 +77,7 @@ async function Edicion({
     }),
   );
 
-  const esNuevo = !producto.publicado && producto.nombre === "Producto nuevo" && producto.imagenes.length === 0;
+  const esNuevo = !producto.publicado && producto.nombre === NOMBRE_BORRADOR && producto.imagenes.length === 0;
   const precioEnBases = producto.variantes.some((v) => v.activa && (v.precio ?? 0) > 0);
 
   return (
@@ -88,13 +86,13 @@ async function Edicion({
       <div className="flex flex-col gap-5 pb-24">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{esNuevo ? "Nuevo producto" : producto.nombre}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{esNuevo ? "Producto nuevo" : producto.nombre === NOMBRE_BORRADOR ? "Producto sin nombre" : producto.nombre}</h1>
             <Chip size="sm" variant={producto.publicado ? "primary" : "secondary"}>
               {producto.publicado ? "En la tienda" : "Oculto"}
             </Chip>
           </div>
           {producto.publicado && (
-            <NextLink href={`/p/${producto.slug}`} target="_blank" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <NextLink href={`/p/${producto.slug}`} target="_blank" className={buttonVariants({ variant: "outline" })}>
               Ver en la tienda <ArrowUpRightFromSquare />
             </NextLink>
           )}
@@ -103,9 +101,9 @@ async function Edicion({
         {esNuevo && (
           <ol className="grid gap-3 rounded-tarjeta border border-celeste/40 bg-celeste/10 p-4 text-sm sm:grid-cols-3">
             {[
-              ["Sacá la foto", "Con «Foto con la plantilla»: el fondo se quita solo."],
-              ["Poné nombre y precio", "Si tiene varias bases, elegilas abajo con su precio."],
-              ["Mostralo y guardá", "Activá «Mostrar en la tienda» y tocá «Guardar cambios»."],
+              ["Sacá la foto", `Tocá «Foto con fondo de ${SITIO.nombre}»: lo de atrás se borra solo.`],
+              ["Poné nombre y precio", "Lo demás es opcional: podés completarlo otro día."],
+              ["Mostralo y guardá", "Prendé «Mostrar en la tienda» y tocá «Guardar cambios», abajo de todo."],
             ].map(([titulo, texto], n) => (
               <li key={titulo} className="flex gap-3">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-noche text-xs font-semibold text-marfil">

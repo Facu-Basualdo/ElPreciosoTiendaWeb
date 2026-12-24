@@ -11,7 +11,6 @@ export function SwitchVisible({ id, publicado, nombre }: { id: string; publicado
   const [, iniciar] = useTransition();
   return (
     <Switch
-      size="sm"
       isSelected={valor}
       aria-label={`Mostrar en la tienda: ${nombre}`}
       onChange={(nuevo) =>
@@ -19,6 +18,7 @@ export function SwitchVisible({ id, publicado, nombre }: { id: string; publicado
           setValor(nuevo);
           const r = await cambiarVisibilidad(id, nuevo);
           if (!r.ok) toast.danger(r.error);
+          else toast(nuevo ? `«${nombre}» ya se ve en la tienda` : `«${nombre}» ya no se ve en la tienda`);
         })
       }
     >
@@ -26,6 +26,7 @@ export function SwitchVisible({ id, publicado, nombre }: { id: string; publicado
         <Switch.Control>
           <Switch.Thumb />
         </Switch.Control>
+        <span className="text-sm">En la tienda</span>
       </Switch.Content>
     </Switch>
   );

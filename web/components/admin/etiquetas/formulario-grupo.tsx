@@ -5,6 +5,7 @@ import {
   Checkbox,
   CheckboxGroup,
   Description,
+  Disclosure,
   Form,
   Input,
   Label,
@@ -59,7 +60,7 @@ export function FormularioGrupo({
 }: {
   grupo: Grupo | null;
   enUso?: boolean;
-  categorias: { id: string; nombre: string }[];
+  categorias: { id: string; nombre: string; conElegidas: boolean }[];
 }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
@@ -70,7 +71,10 @@ export function FormularioGrupo({
   const [esVariante, setEsVariante] = useState(grupo?.esVariante ?? false);
   const [esMarca, setEsMarca] = useState(grupo?.esMarca ?? false);
   const [conColor, setConColor] = useState(grupo?.conColor ?? false);
-  const [categoriaIds, setCategoriaIds] = useState(grupo?.categoriaIds ?? []);
+  const [categoriaIds, setCategoriaIds] = useState(
+    // Nueva: en todas las que ya eligen sus listas; si no, no aparecería al cargar sus productos.
+    grupo?.categoriaIds ?? categorias.filter((c) => c.conElegidas).map((c) => c.id),
+  );
 
   function guardar() {
     iniciar(async () => {
@@ -78,19 +82,22 @@ export function FormularioGrupo({
       if (grupo) {
         const r = await guardarGrupo(grupo.id, datos);
         if (!r.ok) return void toast.danger(r.error);
-        toast("Grupo guardado");
+        toast("Lista guardada");
         router.refresh();
       } else {
         const r = await crearGrupo(datos);
         if (!r.ok) return void toast.danger(r.error);
-        toast("Grupo creado: ahora cargá sus valores");
+        toast("Lista creada: ahora agregale las opciones");
         router.replace(`/admin/etiquetas/${r.datos.id}`);
       }
     });
   }
 
   return (
-    <Seccion titulo={grupo ? "Grupo" : "Nuevo grupo"} descripcion="Un grupo es un atributo filtrable: Talle, Material, Tasa de refresco…">
+    <Seccion
+      titulo={grupo ? "La lista" : "¿Qué lista querés armar?"}
+      descripcion="Algo que tienen varios productos y que la gente puede elegir en la tienda: el dije, la fecha patria, el color…"
+    >
       <Form
         className="grid gap-5 md:grid-cols-2"
         onSubmit={(e) => {
@@ -106,10 +113,21 @@ export function FormularioGrupo({
           className="md:col-span-2"
         >
           <Label>Nombre</Label>
-          <Input placeholder="Tasa de refresco" />
+          <Input placeholder="Por ejemplo: Tipo de cinta" />
         </TextField>
+        <Disclosure className="rounded-xl border border-border md:col-span-2">
+          <Disclosure.Heading>
+            <Disclosure.Trigger className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium">
+              <span>
+                Más opciones <span className="font-normal text-muted">(casi nunca hace falta tocarlas)</span>
+              </span>
+              <Disclosure.Indicator />
+            </Disclosure.Trigger>
+          </Disclosure.Heading>
+          <Disclosure.Content>
+            <Disclosure.Body className="grid gap-5 px-4 pb-4 pt-1 md:grid-cols-2">
         <div className="flex flex-col gap-2 md:col-span-2">
-          <Label className="text-sm font-medium">Ícono en la ficha</Label>
+          <Label className="text-sm font-medium">Dibujito al lado del nombre</Label>
           <ToggleButtonGroup
             aria-label="Ícono"
             selectionMode="single"
@@ -134,36 +152,34 @@ export function FormularioGrupo({
         </div>
 
         <div className="flex flex-col gap-3 md:col-span-2 md:grid md:grid-cols-2">
-          <Casilla valor={visibleEnFiltros} onChange={setVisibleEnFiltros} titulo="Visible en los filtros" ayuda="Aparece en el panel de filtros del catálogo." />
-          <Casilla valor={visibleEnFicha} onChange={setVisibleEnFicha} titulo="Visible en la ficha" ayuda="Aparece en características y especificaciones." />
+          <Casilla valor={visibleEnFiltros} onChange={setVisibleEnFiltros} titulo="Se puede filtrar" ayuda="La gente la usa para buscar en la tienda." />
+          <Casilla valor={visibleEnFicha} onChange={setVisibleEnFicha} titulo="Se ve en el producto" ayuda="Aparece en los datos de cada producto." />
           <Casilla
             valor={esVariante}
             onChange={setEsVariante}
             isDisabled={enUso || esMarca}
-            titulo="Es una opción a elegir"
-            ayuda={enUso ? "No se puede cambiar: el grupo ya está en uso." : "Como la base: el cliente elige una y cada una puede tener su precio."}
+            titulo="Con precio propio"
+            ayuda={enUso ? "No se puede cambiar: ya hay productos que la usan." : "Como la base: el cliente elige una y cada una puede tener su precio."}
           />
           <Casilla
             valor={esMarca}
             onChange={setEsMarca}
             isDisabled={esVariante}
             titulo="Es la marca"
-            ayuda="Se muestra en la tarjeta y va primero en los filtros. Uno solo."
+            ayuda="Va primera de todas. Puede haber una sola."
           />
           <Casilla
             valor={conColor}
             onChange={setConColor}
-            titulo="Sus valores son colores"
-            ayuda={grupo?.conColor && !conColor ? "Al guardar se borran los colores ya cargados." : "Cada valor lleva un círculo de color en la ficha y en los filtros."}
+            titulo="Son colores"
+            ayuda={grupo?.conColor && !conColor ? "Al guardar se borran los colores ya cargados." : "Cada opción lleva un circulito de color."}
           />
         </div>
 
         {!esMarca && (
           <CheckboxGroup value={categoriaIds} onChange={setCategoriaIds} className="flex flex-col gap-2 md:col-span-2">
             <Label>En qué categorías se usa</Label>
-            <Description>
-              Al cargar un producto de estas categorías aparece este campo. Las subcategorías heredan lo de su categoría principal. También se puede sumar con una plantilla (más abajo, en Etiquetas).
-            </Description>
+            <Description>Al cargar un producto de estas categorías, aparece esta lista.</Description>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {categorias.map((c) => (
                 <Checkbox key={c.id} value={c.id}>
@@ -178,10 +194,13 @@ export function FormularioGrupo({
             </div>
           </CheckboxGroup>
         )}
+            </Disclosure.Body>
+          </Disclosure.Content>
+        </Disclosure>
 
         <div className="flex justify-end md:col-span-2">
-          <Button type="submit" isPending={pendiente}>
-            {grupo ? "Guardar grupo" : "Crear grupo"}
+          <Button type="submit" isPending={pendiente} className="w-full sm:w-auto">
+            {grupo ? "Guardar la lista" : "Crear la lista"}
           </Button>
         </div>
       </Form>

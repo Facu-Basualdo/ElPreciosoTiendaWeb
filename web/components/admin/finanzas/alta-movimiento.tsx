@@ -36,7 +36,7 @@ export function AltaMovimiento({ hoy }: { hoy: string }) {
         iniciar(async () => {
           const r = await crearMovimiento({ tipo, monto, categoria, medio, fecha, nota });
           if (!r.ok) return void toast.danger(r.error);
-          toast.success(tipo === "gasto" ? "Gasto cargado" : "Ingreso cargado");
+          toast.success(tipo === "gasto" ? "Gasto anotado" : "Venta anotada");
           setMonto(Number.NaN);
           setNota("");
           router.refresh();
@@ -44,31 +44,31 @@ export function AltaMovimiento({ hoy }: { hoy: string }) {
       }}
     >
       <ToggleButtonGroup
-        aria-label="Tipo de movimiento"
+        aria-label="Qué querés anotar"
         selectionMode="single"
         disallowEmptySelection
         selectedKeys={[tipo]}
         onSelectionChange={(k) => cambiarTipo([...k][0] as TipoMovimiento)}
         className="sm:col-span-2"
       >
-        <ToggleButton id="gasto">Gasto</ToggleButton>
-        <ToggleButton id="ingreso">Ingreso fuera de la web</ToggleButton>
+        <ToggleButton id="gasto">Un gasto</ToggleButton>
+        <ToggleButton id="ingreso">Una venta aparte</ToggleButton>
       </ToggleButtonGroup>
 
       <NumberField isRequired value={monto} onChange={(v) => setMonto(v ?? Number.NaN)} minValue={1} formatOptions={formatoPrecio}>
-        <Label>Monto</Label>
+        <Label>{tipo === "gasto" ? "¿Cuánto gastaste?" : "¿Cuánto cobraste?"}</Label>
         <NumberField.Group>
           <NumberField.Input inputMode="numeric" />
         </NumberField.Group>
       </NumberField>
 
       <TextField isRequired type="date" value={fecha} onChange={setFecha}>
-        <Label>Fecha</Label>
+        <Label>¿Qué día?</Label>
         <Input />
       </TextField>
 
       <Select value={categoria} onChange={(v) => typeof v === "string" && setCategoria(v)}>
-        <Label>Categoría</Label>
+        <Label>{tipo === "gasto" ? "¿En qué?" : "¿Dónde vendiste?"}</Label>
         <Select.Trigger>
           <Select.Value />
           <Select.Indicator />
@@ -86,7 +86,7 @@ export function AltaMovimiento({ hoy }: { hoy: string }) {
       </Select>
 
       <Select value={medio} onChange={(v) => typeof v === "string" && setMedio(v as Medio)}>
-        <Label>Medio</Label>
+        <Label>¿Cómo se pagó?</Label>
         <Select.Trigger>
           <Select.Value />
           <Select.Indicator />
@@ -109,9 +109,9 @@ export function AltaMovimiento({ hoy }: { hoy: string }) {
       </TextField>
 
       <div className="flex justify-end sm:col-span-2">
-        <Button type="submit" isPending={pendiente}>
+        <Button type="submit" isPending={pendiente} className="w-full sm:w-auto">
           <Plus />
-          {tipo === "gasto" ? "Cargar gasto" : "Cargar ingreso"}
+          {tipo === "gasto" ? "Anotar gasto" : "Anotar venta"}
         </Button>
       </div>
     </Form>

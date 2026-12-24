@@ -23,7 +23,7 @@ export function ListaPersonal({ personas, yo }: { personas: PersonaStaff[]; yo: 
     });
 
   return (
-    <div role="list" aria-label="Personal" className="flex flex-col divide-y divide-separator rounded-tarjeta border border-border bg-surface">
+    <div role="list" aria-label="Personas con acceso" className="flex flex-col divide-y divide-separator rounded-tarjeta border border-border bg-surface">
       {personas.map((p) => {
         const esYo = p.email === yo;
         return (
@@ -45,7 +45,6 @@ export function ListaPersonal({ personas, yo }: { personas: PersonaStaff[]; yo: 
               <p className="text-sm text-muted">{p.email}</p>
             </div>
             <Switch
-              size="sm"
               isSelected={p.activo}
               isDisabled={pendiente}
               onChange={(activo) =>
@@ -59,7 +58,7 @@ export function ListaPersonal({ personas, yo }: { personas: PersonaStaff[]; yo: 
                 <span className="text-sm">Puede entrar</span>
               </Switch.Content>
             </Switch>
-            <Button isIconOnly size="sm" variant="ghost" aria-label={`Quitar a ${p.nombre}`} onPress={() => setQuitar(p)}>
+            <Button isIconOnly variant="ghost" aria-label={`Quitar a ${p.nombre}`} onPress={() => setQuitar(p)}>
               <TrashBin />
             </Button>
           </div>
@@ -91,7 +90,7 @@ export function ListaPersonal({ personas, yo }: { personas: PersonaStaff[]; yo: 
                     const r = await quitarPersona(p.userId);
                     if (!r.ok) return void toast.danger(r.error);
                     setQuitar(null);
-                    toast(`${p.nombre} ya no es parte del personal`);
+                    toast(`${p.nombre} ya no tiene acceso`);
                     router.refresh();
                   });
                 }}

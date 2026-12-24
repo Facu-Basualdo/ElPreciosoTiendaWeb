@@ -38,7 +38,7 @@ function Interruptor({ valor, onChange, titulo, ayuda }: { valor: boolean; onCha
           <Label>{titulo}</Label>
         </Switch.Content>
       </Switch>
-      <p className="text-xs text-muted">{ayuda}</p>
+      <p className="text-sm text-muted">{ayuda}</p>
     </div>
   );
 }
@@ -96,7 +96,7 @@ export function FormularioBanner({
         hasta: hasta?.toString() ?? null,
       });
       if (!r.ok) return void toast.danger(r.error);
-      toast.success(nuevo ? "Banner creado" : "Banner guardado");
+      toast.success(nuevo ? "Cartel creado" : "Cartel guardado");
       if (nuevo) router.replace(`/admin/banners/${banner.id}`);
       else router.refresh();
     });
@@ -110,10 +110,10 @@ export function FormularioBanner({
         guardar();
       }}
     >
-      <Seccion titulo="Imágenes" descripcion="Sin texto adentro: el título y el botón los pone la página encima, y se leen en cualquier pantalla.">
+      <Seccion titulo="1. La imagen" descripcion="Mejor una sin letras: el título y el botón se escriben abajo y se leen bien en cualquier pantalla.">
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div className="flex flex-col gap-3">
-            <Label className="text-sm font-medium">Escritorio (3:1) · obligatoria</Label>
+            <Label className="text-sm font-medium">Acostada, para la computadora (hace falta)</Label>
             {imagenPath && (
               <div className="relative aspect-[3/1] overflow-hidden rounded-xl bg-surface-secondary">
                 <Image src={urlPublica(imagenPath)} alt="" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
@@ -122,12 +122,12 @@ export function FormularioBanner({
             <SubidaImagen
               formato="bannerDesktop"
               carpeta={`banners/${banner.id}`}
-              etiqueta={imagenPath ? "Reemplazar imagen de escritorio" : undefined}
+              etiqueta={imagenPath ? "Cambiar esta imagen" : "Tocá para elegir la imagen"}
               onSubida={(img) => setImagenPath(img.path)}
             />
           </div>
           <div className="flex flex-col gap-3">
-            <Label className="text-sm font-medium">Celular (4:5) · opcional</Label>
+            <Label className="text-sm font-medium">Parada, para el celular (si querés)</Label>
             {imagenMobilePath && (
               <div className="relative mx-auto aspect-[4/5] w-full max-w-56 overflow-hidden rounded-xl bg-surface-secondary">
                 <Image src={urlPublica(imagenMobilePath)} alt="" fill sizes="224px" className="object-cover" />
@@ -136,35 +136,35 @@ export function FormularioBanner({
             <SubidaImagen
               formato="bannerMobile"
               carpeta={`banners/${banner.id}`}
-              etiqueta={imagenMobilePath ? "Reemplazar imagen de celular" : undefined}
+              etiqueta={imagenMobilePath ? "Cambiar esta imagen" : "Tocá para elegir la imagen"}
               onSubida={(img) => setImagenMobilePath(img.path)}
             />
             {imagenMobilePath ? (
-              <Button size="sm" variant="ghost" onPress={() => setImagenMobilePath(null)} className="self-start">
-                Usar la de escritorio recortada
+              <Button variant="ghost" onPress={() => setImagenMobilePath(null)} className="self-start">
+                Sacarla y usar la acostada
               </Button>
             ) : (
-              <p className="text-xs text-muted">Sin esta, el celular muestra el centro de la de escritorio.</p>
+              <p className="text-xs text-muted">Si no la subís, el celular muestra el medio de la acostada.</p>
             )}
           </div>
         </div>
       </Seccion>
 
-      <Seccion titulo="Texto y botón" descripcion="Todo opcional: un banner puede ser sólo imagen.">
+      <Seccion titulo="2. El texto y el botón" descripcion="Nada de esto es obligatorio: el cartel puede ser sólo la imagen.">
         <div className="grid gap-5 md:grid-cols-2">
           <TextField value={titulo} onChange={setTitulo} maxLength={60}>
             <Label>Título</Label>
-            <Input placeholder="Nueva temporada" />
+            <Input placeholder="Se viene el 25 de Mayo" />
           </TextField>
           <TextField value={subtitulo} onChange={setSubtitulo} maxLength={120}>
-            <Label>Subtítulo</Label>
-            <Input placeholder="Remeras y buzos de algodón" />
+            <Label>Texto más chico</Label>
+            <Input placeholder="Pedí tu escarapela con tiempo" />
           </TextField>
           <DestinoBanner enlace={enlace} onChange={setEnlace} categorias={categorias} />
           {enlace ? (
             <TextField value={textoBoton} onChange={setTextoBoton} maxLength={30}>
-              <Label>Texto del botón</Label>
-              <Input placeholder="Ver ropa" />
+              <Label>Qué dice el botón</Label>
+              <Input placeholder="Ver escarapelas" />
             </TextField>
           ) : (
             <div />
@@ -172,26 +172,33 @@ export function FormularioBanner({
           <Interruptor
             valor={textoClaro}
             onChange={setTextoClaro}
-            titulo="Texto blanco"
-            ayuda="Para imágenes oscuras. Mirá la vista previa."
+            titulo="Letras blancas"
+            ayuda="Si la imagen es oscura. Abajo ves cómo queda."
           />
-          <Interruptor valor={activo} onChange={setActivo} titulo="Activo" ayuda="Apagado no se muestra aunque esté dentro de las fechas." />
-          <SelectorFecha etiqueta="Desde" valor={desde} onChange={setDesde} ayuda="Vacío: se muestra desde ya." />
-          <SelectorFecha etiqueta="Hasta (inclusive)" valor={hasta} onChange={setHasta} ayuda="Vacío: no vence." />
+        </div>
+      </Seccion>
+
+      <Seccion titulo="3. Cuándo se ve" descripcion="Con fechas, aparece y desaparece solo.">
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <Interruptor valor={activo} onChange={setActivo} titulo="Mostrar en la portada" ayuda="Apagado no se ve, aunque sea la fecha." />
+          </div>
+          <SelectorFecha etiqueta="Desde" valor={desde} onChange={setDesde} ayuda="Si lo dejás vacío, se ve desde ahora." />
+          <SelectorFecha etiqueta="Hasta (ese día todavía se ve)" valor={hasta} onChange={setHasta} ayuda="Si lo dejás vacío, queda hasta que lo saques." />
         </div>
       </Seccion>
 
       {imagenPath && (
-        <Seccion titulo="Vista previa" descripcion="Así se ve en la home.">
+        <Seccion titulo="Así queda" descripcion="Como lo va a ver la gente en la portada.">
           <div className="grid items-start gap-6 lg:grid-cols-[3fr_1fr]">
             <div className="flex flex-col gap-2">
-              <p className="text-xs text-muted">Escritorio</p>
+              <p className="text-sm text-muted">En la computadora</p>
               <div className="pointer-events-none overflow-hidden rounded-tarjeta">
                 <DiapositivaBanner banner={vista} variante="desktop" sizes="60vw" />
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <p className="text-xs text-muted">Celular</p>
+              <p className="text-sm text-muted">En el celular</p>
               <div className="pointer-events-none mx-auto w-full max-w-64 overflow-hidden rounded-tarjeta">
                 <DiapositivaBanner banner={vista} variante="mobile" sizes="256px" />
               </div>
@@ -200,9 +207,10 @@ export function FormularioBanner({
         </Seccion>
       )}
 
-      <div className="flex justify-end">
-        <Button type="submit" isPending={pendiente} isDisabled={!imagenPath}>
-          {nuevo ? "Crear banner" : "Guardar cambios"}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {!imagenPath && <p className="text-sm text-muted">Primero elegí la imagen acostada.</p>}
+        <Button type="submit" isPending={pendiente} isDisabled={!imagenPath} className="w-full sm:w-auto">
+          {nuevo ? "Crear cartel" : "Guardar cambios"}
         </Button>
       </div>
     </Form>

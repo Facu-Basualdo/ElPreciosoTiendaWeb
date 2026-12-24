@@ -3,13 +3,19 @@
 import { Description, Input, Label, ListBox, Select, TextField } from "@heroui/react";
 import { useState } from "react";
 import { enlaceAlCatalogo } from "@/lib/catalogo/filtros";
+import { SITIO } from "@/lib/sitio";
 
 export type CategoriaDestino = { slug: string; nombre: string };
 
 const FIJOS = [
   { id: "/catalogo", nombre: "Todos los productos" },
-  { id: "/ofertas", nombre: "Ofertas" },
-  { id: "/combos", nombre: "Combos" },
+  // Sin promociones ni combos esas páginas dan 404.
+  ...(SITIO.ventasAvanzadas
+    ? [
+        { id: "/ofertas", nombre: "Ofertas" },
+        { id: "/combos", nombre: "Combos" },
+      ]
+    : []),
 ];
 const NINGUNO = "ninguno";
 const OTRA = "otra";
@@ -72,7 +78,7 @@ export function DestinoBanner({
         <TextField value={enlace} onChange={onChange} maxLength={300}>
           <Label>Link</Label>
           <Input placeholder="Pegá el link de la página" />
-          <Description>Abrí en la tienda la página que querés (un producto, una búsqueda con filtros…) y copiá el link de arriba.</Description>
+          <Description>Abrí en la tienda lo que querés mostrar (por ejemplo, un producto) y copiá el link de arriba de todo.</Description>
         </TextField>
       )}
     </div>

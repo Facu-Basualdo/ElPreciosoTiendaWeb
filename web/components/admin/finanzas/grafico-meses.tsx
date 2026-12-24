@@ -8,8 +8,8 @@ export type FilaMes = { mes: string; ingresos: number; gastos: number };
 // para que se distingan con daltonismo). El dorado no llega a 3:1 contra el blanco: por
 // eso la tabla con los mismos números está siempre disponible debajo.
 const SERIES = [
-  { clave: "ingresos", nombre: "Ingresos", color: "#2f6fb0" },
-  { clave: "gastos", nombre: "Gastos", color: "#c98a12" },
+  { clave: "ingresos", nombre: "Entró", color: "#2f6fb0" },
+  { clave: "gastos", nombre: "Gastaste", color: "#c98a12" },
 ] as const;
 
 const compacto = new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 });
@@ -72,7 +72,7 @@ export function GraficoMeses({ filas }: { filas: FilaMes[] }) {
                     </span>
                   ))}
                   <span className="mt-1 flex justify-between border-t border-border pt-1">
-                    <span className="text-muted">Resultado</span>
+                    <span className="text-muted">Te quedó</span>
                     <span className="font-medium tabular-nums">{formatearPrecio(resultado)}</span>
                   </span>
                 </span>
@@ -83,15 +83,17 @@ export function GraficoMeses({ filas }: { filas: FilaMes[] }) {
       </div>
       <ol aria-hidden className="flex gap-1 pl-12 text-[11px] text-muted sm:gap-2">
         {filas.map((f) => (
-          <li key={f.mes} className="flex-1 text-center">
-            {etiquetaMesCorta(f.mes)}
+          // En el celular entra sólo la inicial; el detalle dice el mes entero.
+          <li key={f.mes} className="min-w-0 flex-1 text-center">
+            <span className="uppercase sm:hidden">{etiquetaMesCorta(f.mes).charAt(0)}</span>
+            <span className="max-sm:hidden">{etiquetaMesCorta(f.mes)}</span>
           </li>
         ))}
       </ol>
 
       <Disclosure>
         <Disclosure.Heading>
-          <Disclosure.Trigger className="flex items-center gap-1 text-sm text-muted hover:text-foreground">
+          <Disclosure.Trigger className="flex min-h-11 items-center gap-1 text-sm text-muted hover:text-foreground">
             Ver los números en una tabla
             <Disclosure.Indicator />
           </Disclosure.Trigger>
@@ -100,12 +102,12 @@ export function GraficoMeses({ filas }: { filas: FilaMes[] }) {
           <Disclosure.Body>
             <Table className="pt-3">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Ingresos y gastos por mes">
+                <Table.Content aria-label="Lo que entró y lo que gastaste por mes">
                   <Table.Header>
                     <Table.Column isRowHeader>Mes</Table.Column>
-                    <Table.Column>Ingresos</Table.Column>
-                    <Table.Column>Gastos</Table.Column>
-                    <Table.Column>Resultado</Table.Column>
+                    <Table.Column>Entró</Table.Column>
+                    <Table.Column>Gastaste</Table.Column>
+                    <Table.Column>Te quedó</Table.Column>
                   </Table.Header>
                   <Table.Body>
                     {filas.map((f) => (

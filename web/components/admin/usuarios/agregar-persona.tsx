@@ -16,8 +16,8 @@ export function AgregarPersona() {
 
   return (
     <Seccion
-      titulo="Agregar persona"
-      descripcion="Usá el email de una cuenta que ya exista: la persona entra con su propia contraseña."
+      titulo="Agregar a alguien"
+      descripcion="Esa persona ya tiene que tener una cuenta con ese email. Entra con su propia contraseña, no con la tuya."
     >
       <Form
         className="grid items-start gap-4 md:grid-cols-[1.3fr_1fr_auto]"
@@ -34,13 +34,13 @@ export function AgregarPersona() {
         }}
       >
         <TextField isRequired type="email" value={email} onChange={setEmail}>
-          <Label>Email</Label>
+          <Label>Su email</Label>
           <Input placeholder="nombre@ejemplo.com" />
         </TextField>
         <TextField isRequired value={nombre} onChange={setNombre} maxLength={80}>
-          <Label>Nombre</Label>
+          <Label>Su nombre</Label>
           <Input placeholder="Juliana P." />
-          <Description>Cómo aparece en el historial del panel.</Description>
+          <Description>Para reconocerla en esta lista.</Description>
         </TextField>
         <Button type="submit" isPending={pendiente} className="md:mt-6">
           <Plus />

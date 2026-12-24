@@ -6,7 +6,9 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Resultado } from "@/lib/admin/accion";
+import { SITIO } from "@/lib/sitio";
 import { urlPublica } from "@/lib/supabase/storage";
+import { ComoFunciona } from "./como-funciona";
 import { EditorFoto } from "./editor-foto";
 import { Seccion } from "./seccion";
 import { SubidaImagen, type ImagenSubida } from "./subida-imagen";
@@ -76,12 +78,12 @@ export function GaleriaAdmin({
     <Seccion
       id="imagenes"
       titulo="Fotos"
-      descripcion="La primera es la principal: es la que se ve en el catálogo."
+      descripcion="La primera es la principal: la que se ve en el catálogo. Las fotos se guardan solas."
     >
-      {/* Lo principal primero: sacar la foto con el celular y que quede sobre la plantilla. */}
+      {/* Lo principal primero: sacar la foto con el celular y que quede sobre un fondo de la marca. */}
       <div className="flex flex-col gap-2">
         <EditorFoto carpeta={carpeta} onGuardada={registrar} destacado={orden.length === 0} />
-        <p className="text-xs text-muted">Sacá la foto con el celular: el fondo se quita solo y queda sobre la plantilla.</p>
+        <p className="text-sm text-muted">Sacala con el celular: lo de atrás se borra solo y queda sobre un fondo de {SITIO.nombre}.</p>
       </div>
       {orden.length > 0 && (
         <ul className={`grid grid-cols-2 gap-4 sm:grid-cols-3 ${compacta ? "lg:grid-cols-2 2xl:grid-cols-3" : "lg:grid-cols-4 2xl:grid-cols-5"}`}>
@@ -98,13 +100,17 @@ export function GaleriaAdmin({
                     </Chip>
                   )}
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button isIconOnly size="sm" variant="ghost" aria-label="Mover antes" isDisabled={i === 0} onPress={() => mover(i, i - 1)}>
+                {i > 0 && (
+                  <Button size="sm" variant="outline" fullWidth onPress={() => mover(i, 0)}>
+                    Usar como principal
+                  </Button>
+                )}
+                <div className="mt-auto flex items-center">
+                  <Button isIconOnly variant="ghost" aria-label="Mover antes" isDisabled={i === 0} onPress={() => mover(i, i - 1)}>
                     <ArrowLeft />
                   </Button>
                   <Button
                     isIconOnly
-                    size="sm"
                     variant="ghost"
                     aria-label="Mover después"
                     isDisabled={i === orden.length - 1}
@@ -112,11 +118,6 @@ export function GaleriaAdmin({
                   >
                     <ArrowRight />
                   </Button>
-                  {i > 0 && (
-                    <Button size="sm" variant="ghost" onPress={() => mover(i, 0)}>
-                      Hacer principal
-                    </Button>
-                  )}
                   <BorrarImagen id={id} borrar={acciones.borrar} />
                 </div>
               </li>
@@ -125,7 +126,8 @@ export function GaleriaAdmin({
         </ul>
       )}
 
-      <SubidaImagen formato="producto" carpeta={carpeta} multiple onSubida={registrar} etiqueta="¿Ya tenés la foto lista? Arrastrala o tocá para elegirla" />
+      <SubidaImagen formato="producto" carpeta={carpeta} multiple onSubida={registrar} etiqueta="¿Ya tenés la foto lista? Tocá para elegirla" />
+      <ComoFunciona tema="fotos" titulo="¿Cómo saco una buena foto?" />
     </Seccion>
   );
 }
@@ -136,7 +138,7 @@ function BorrarImagen({ id, borrar }: { id: string; borrar: AccionesGaleria["bor
   const [pendiente, iniciar] = useTransition();
   return (
     <>
-      <Button isIconOnly size="sm" variant="ghost" aria-label="Borrar imagen" className="ml-auto" onPress={() => setAbierto(true)}>
+      <Button isIconOnly variant="ghost" aria-label="Borrar esta foto" className="ml-auto" onPress={() => setAbierto(true)}>
         <TrashBin />
       </Button>
       <AlertDialog.Backdrop isOpen={abierto} onOpenChange={setAbierto}>
@@ -144,9 +146,9 @@ function BorrarImagen({ id, borrar }: { id: string; borrar: AccionesGaleria["bor
           <AlertDialog.Dialog>
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>¿Borrar la imagen?</AlertDialog.Heading>
+              <AlertDialog.Heading>¿Borrar esta foto?</AlertDialog.Heading>
             </AlertDialog.Header>
-            <AlertDialog.Body>Se borra el archivo y deja de verse en la tienda. No se puede deshacer.</AlertDialog.Body>
+            <AlertDialog.Body>Deja de verse en la tienda. No se puede deshacer.</AlertDialog.Body>
             <AlertDialog.Footer>
               <Button variant="ghost" onPress={() => setAbierto(false)}>
                 Cancelar

@@ -78,8 +78,8 @@ async function guardarCategoriasDeGrupo(
 }
 
 function errorGrupo(e: { code?: string; message?: string }) {
-  if (e.code === "23505") return e.message?.includes("marca") ? "Ya hay un grupo marcado como marca." : "Ya existe un grupo con ese nombre.";
-  if (e.code === "23514") return e.message?.includes("marca") ? "La marca no puede ser un grupo de variante." : "Datos inválidos.";
+  if (e.code === "23505") return e.message?.includes("marca") ? "Ya hay otra lista marcada como marca." : "Ya hay una lista con ese nombre.";
+  if (e.code === "23514") return e.message?.includes("marca") ? "La marca no puede tener precio propio." : "Datos inválidos.";
   return mensaje(e, "No se pudo guardar el grupo.");
 }
 
@@ -103,7 +103,7 @@ export async function crearGrupo(datos: DatosGrupo): Promise<Resultado<{ id: str
     .single();
   if (e) return fallo(errorGrupo(e));
   if (!r.data.esMarca && !(await guardarCategoriasDeGrupo(supabase, data.id, r.data.categoriaIds))) {
-    return fallo("Se creó el grupo pero no se pudieron guardar sus categorías.");
+    return fallo("Se creó la lista, pero no se guardó en qué categorías se usa.");
   }
   invalidar();
   return ok({ id: data.id });
@@ -112,7 +112,7 @@ export async function crearGrupo(datos: DatosGrupo): Promise<Resultado<{ id: str
 export async function guardarGrupo(id: string, datos: DatosGrupo): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(id).success) return fallo("Grupo inválido.");
+  if (!uuid.safeParse(id).success) return fallo("No encontramos esa lista. Volvé atrás y probá de nuevo.");
   const r = esquemaGrupo.safeParse(datos);
   if (!r.success) return fallo(r.error.issues[0]?.message ?? "Datos inválidos.");
   const { error: e } = await supabase.from("grupos_etiqueta").update(filaGrupo(r.data)).eq("id", id);
@@ -121,7 +121,7 @@ export async function guardarGrupo(id: string, datos: DatosGrupo): Promise<Resul
   // siempre que haya color_hex.
   if (!r.data.conColor) await supabase.from("etiquetas").update({ color_hex: null }).eq("grupo_id", id).not("color_hex", "is", null);
   if (!(await guardarCategoriasDeGrupo(supabase, id, r.data.esMarca ? [] : r.data.categoriaIds))) {
-    return fallo("Se guardó el grupo pero no sus categorías.");
+    return fallo("Se guardó la lista, pero no en qué categorías se usa.");
   }
   invalidar();
   return ok(undefined);
@@ -130,11 +130,11 @@ export async function guardarGrupo(id: string, datos: DatosGrupo): Promise<Resul
 export async function borrarGrupo(id: string): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(id).success) return fallo("Grupo inválido.");
+  if (!uuid.safeParse(id).success) return fallo("No encontramos esa lista. Volvé atrás y probá de nuevo.");
   // Borra sus etiquetas (cascade) y las saca de los productos; si alguna está en una
   // variante, la FK de variante_etiquetas lo impide.
   const { error: e } = await supabase.from("grupos_etiqueta").delete().eq("id", id);
-  if (e) return fallo(mensaje(e, "No se pudo borrar el grupo."));
+  if (e) return fallo(mensaje(e, "No se pudo borrar la lista."));
   invalidar();
   return ok(undefined);
 }
@@ -152,7 +152,7 @@ export async function reordenarGrupos(ids: string[]): Promise<Resultado> {
 // ---------------------------------------------------------------- etiquetas
 
 const esquemaEtiqueta = z.object({
-  valor: z.string().trim().min(1, "Poné un valor.").max(60, "Máximo 60 caracteres."),
+  valor: z.string().trim().min(1, "Escribí la opción.").max(60, "Máximo 60 caracteres."),
   colorHex: z
     .string()
     .regex(/^#[0-9a-f]{6}$/, "Color inválido.")
@@ -161,14 +161,14 @@ const esquemaEtiqueta = z.object({
 
 function errorEtiqueta(e: { code?: string; message?: string }) {
   // unique (grupo_id, slug): "144Hz" y "144 Hz" dan el mismo slug.
-  if (e.code === "23505") return "Ya existe ese valor en el grupo (\"144Hz\" y \"144 Hz\" cuentan como el mismo). Si son dos valores repetidos, fusionalos.";
-  return mensaje(e, "No se pudo guardar la etiqueta.");
+  if (e.code === "23505") return "Esa opción ya está en la lista (mayúsculas, acentos y espacios no cuentan).";
+  return mensaje(e, "No se pudo guardar la opción.");
 }
 
 export async function crearEtiquetaEnGrupo(grupoId: string, valor: string, colorHex: string | null): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(grupoId).success) return fallo("Grupo inválido.");
+  if (!uuid.safeParse(grupoId).success) return fallo("No encontramos esa lista. Volvé atrás y probá de nuevo.");
   const r = esquemaEtiqueta.safeParse({ valor, colorHex });
   if (!r.success) return fallo(r.error.issues[0]?.message ?? "Datos inválidos.");
   const { data: ultima } = await supabase
@@ -189,7 +189,7 @@ export async function crearEtiquetaEnGrupo(grupoId: string, valor: string, color
 export async function guardarEtiqueta(id: string, valor: string, colorHex: string | null): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(id).success) return fallo("Etiqueta inválida.");
+  if (!uuid.safeParse(id).success) return fallo("No encontramos esa opción. Volvé atrás y probá de nuevo.");
   const r = esquemaEtiqueta.safeParse({ valor, colorHex });
   if (!r.success) return fallo(r.error.issues[0]?.message ?? "Datos inválidos.");
   // Renombrar cambia el slug (columna generada): un trigger recalcula la clave de las
@@ -203,9 +203,9 @@ export async function guardarEtiqueta(id: string, valor: string, colorHex: strin
 export async function borrarEtiqueta(id: string): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(id).success) return fallo("Etiqueta inválida.");
+  if (!uuid.safeParse(id).success) return fallo("No encontramos esa opción. Volvé atrás y probá de nuevo.");
   const { error: e } = await supabase.from("etiquetas").delete().eq("id", id);
-  if (e) return fallo(mensaje(e, "No se pudo borrar la etiqueta."));
+  if (e) return fallo(mensaje(e, "No se pudo borrar la opción."));
   invalidar();
   return ok(undefined);
 }
@@ -224,9 +224,9 @@ export async function reordenarEtiquetas(grupoId: string, ids: string[]): Promis
 export async function fusionarEtiquetas(origen: string, destino: string): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(origen).success || !uuid.safeParse(destino).success) return fallo("Etiquetas inválidas.");
+  if (!uuid.safeParse(origen).success || !uuid.safeParse(destino).success) return fallo("No encontramos esas opciones.");
   const { error: e } = await supabase.rpc("fusionar_etiquetas", { p_origen: origen, p_destino: destino });
-  if (e) return fallo(mensaje(e, "No se pudieron fusionar."));
+  if (e) return fallo(mensaje(e, "No se pudieron unir."));
   invalidar();
   return ok(undefined);
 }
@@ -237,7 +237,7 @@ export async function fusionarEtiquetas(origen: string, destino: string): Promis
 
 const esquemaPlantilla = z.object({
   nombre: z.string().trim().min(1, "Poné un nombre.").max(60, "Máximo 60 caracteres."),
-  grupoIds: z.array(uuid).min(1, "Elegí al menos un grupo de etiquetas.").max(50),
+  grupoIds: z.array(uuid).min(1, "Elegí al menos una lista.").max(50),
   categoriaIds: z.array(uuid).max(100),
 });
 export type DatosPlantilla = z.input<typeof esquemaPlantilla>;

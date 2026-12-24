@@ -38,7 +38,7 @@ const texto = (max: number) =>
 
 const esquema = z
   .object({
-    imagenPath: z.string().min(1, "Subí la imagen de escritorio."),
+    imagenPath: z.string().min(1, "Primero subí la imagen acostada."),
     imagenMobilePath: z.string().nullable(),
     titulo: texto(60),
     subtitulo: texto(120),
@@ -53,8 +53,8 @@ const esquema = z
     hasta: dia,
   })
   .superRefine((b, ctx) => {
-    if (b.enlace && !b.textoBoton) ctx.addIssue({ code: "custom", message: "Escribí el texto del botón (por ejemplo «Ver más»)." });
-    if (b.desde && b.hasta && b.hasta < b.desde) ctx.addIssue({ code: "custom", message: "La fecha de fin es anterior a la de inicio." });
+    if (b.enlace && !b.textoBoton) ctx.addIssue({ code: "custom", message: "Escribí qué dice el botón (por ejemplo «Ver más»)." });
+    if (b.desde && b.hasta && b.hasta < b.desde) ctx.addIssue({ code: "custom", message: "La fecha «Hasta» es anterior a «Desde»." });
   });
 export type DatosBanner = z.input<typeof esquema>;
 
@@ -68,7 +68,7 @@ async function limpiarCarpeta(supabase: NonNullable<Awaited<ReturnType<typeof ad
 export async function guardarBanner(id: string, nuevo: boolean, datos: DatosBanner): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(id).success) return fallo("Banner inválido.");
+  if (!uuid.safeParse(id).success) return fallo("No encontramos ese cartel. Volvé a la lista y probá de nuevo.");
   const r = esquema.safeParse(datos);
   if (!r.success) return fallo(r.error.issues[0]?.message ?? "Datos inválidos.");
   const b = r.data;
@@ -92,10 +92,10 @@ export async function guardarBanner(id: string, nuevo: boolean, datos: DatosBann
   if (nuevo) {
     const { data: ultimo } = await supabase.from("banners").select("orden").order("orden", { ascending: false }).limit(1).maybeSingle();
     const { error: e } = await supabase.from("banners").insert({ id, ...fila, orden: (ultimo?.orden ?? -1) + 1 });
-    if (e) return fallo("No se pudo crear el banner.");
+    if (e) return fallo("No se pudo crear el cartel.");
   } else {
     const { error: e } = await supabase.from("banners").update(fila).eq("id", id);
-    if (e) return fallo("No se pudo guardar el banner.");
+    if (e) return fallo("No se pudo guardar el cartel.");
   }
   await limpiarCarpeta(supabase, id, [b.imagenPath, b.imagenMobilePath]);
   updateTag(TAGS.banners);
@@ -105,7 +105,7 @@ export async function guardarBanner(id: string, nuevo: boolean, datos: DatosBann
 export async function cambiarActivoBanner(id: string, activo: boolean): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(id).success) return fallo("Banner inválido.");
+  if (!uuid.safeParse(id).success) return fallo("No encontramos ese cartel. Volvé a la lista y probá de nuevo.");
   const { error: e } = await supabase.from("banners").update({ activo }).eq("id", id);
   if (e) return fallo("No se pudo cambiar el estado.");
   updateTag(TAGS.banners);
@@ -125,11 +125,11 @@ export async function reordenarBanners(ids: string[]): Promise<Resultado> {
 export async function borrarBanner(id: string): Promise<Resultado> {
   const { supabase, error } = await adminParaAccion();
   if (!supabase) return fallo(error);
-  if (!uuid.safeParse(id).success) return fallo("Banner inválido.");
+  if (!uuid.safeParse(id).success) return fallo("No encontramos ese cartel. Volvé a la lista y probá de nuevo.");
   // Storage primero: borrar la fila no borra los archivos.
   await limpiarCarpeta(supabase, id, []);
   const { error: e } = await supabase.from("banners").delete().eq("id", id);
-  if (e) return fallo("No se pudo borrar el banner.");
+  if (e) return fallo("No se pudo borrar el cartel.");
   updateTag(TAGS.banners);
   return ok(undefined);
 }

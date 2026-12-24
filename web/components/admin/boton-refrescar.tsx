@@ -14,13 +14,13 @@ export function BotonRefrescar() {
       onPress={() =>
         iniciar(async () => {
           const r = await refrescarTienda();
-          if (r.ok) toast(`Tienda actualizada (${r.datos.productos} productos)`);
+          if (r.ok) toast("Listo: la tienda ya muestra tus últimos cambios");
           else toast.danger(r.error);
         })
       }
     >
       <ArrowRotateRight />
-      Refrescar tienda
+      Actualizar la tienda
     </Button>
   );
 }

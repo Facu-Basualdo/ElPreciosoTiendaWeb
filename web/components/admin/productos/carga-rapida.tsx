@@ -10,11 +10,12 @@ import { cargarImagen, exportarWebp, FORMATOS, necesitaRecorte, recorteCentrado 
 import { subirWebp } from "@/lib/admin/subir-imagen";
 
 /**
- * Varias fotos de una → un borrador por foto, con la foto como principal. Las que no
- * son 9:16 se recortan al centro sin preguntar (para elegir el recorte, subirla desde la
- * ficha). Después se completa nombre, bases y precio en cada uno.
+ * Varias fotos de una → un producto oculto por foto, con la foto como principal. Las que
+ * no son 9:16 se recortan al centro sin preguntar (para elegir el recorte, subirla desde
+ * la ficha). Después se completa nombre, bases y precio en cada uno.
+ * `children`: otro contenido para el botón (los accesos del inicio).
  */
-export function CargaRapida({ className }: { className?: string }) {
+export function CargaRapida({ className, children }: { className?: string; children?: React.ReactNode }) {
   const router = useRouter();
   const [progreso, setProgreso] = useState<{ hechos: number; total: number } | null>(null);
 
@@ -40,15 +41,31 @@ export function CargaRapida({ className }: { className?: string }) {
       setProgreso((p) => (p ? { ...p, hechos: p.hechos + 1 } : p));
     }
     setProgreso(null);
-    if (creados) toast.success(`${creados} ${creados === 1 ? "borrador creado" : "borradores creados"}: completá nombre, bases y precio.`);
+    if (creados) {
+      toast.success(
+        creados === 1
+          ? "Se creó 1 producto, todavía oculto. Tocalo para ponerle nombre y precio."
+          : `Se crearon ${creados} productos, todavía ocultos. Tocá cada uno para ponerle nombre y precio.`,
+      );
+    }
+    // Al listado: ahí están los recién creados, primeros. Con refresh por si ya estaba ahí.
+    router.push("/admin/productos?estado=ocultos");
     router.refresh();
   }
 
   return (
     <FileTrigger acceptedFileTypes={["image/jpeg", "image/png", "image/webp"]} allowsMultiple onSelect={cargar}>
       <Button variant="outline" isPending={!!progreso} className={className}>
-        {!progreso && <Layers />}
-        {progreso ? `Cargando ${progreso.hechos + 1} de ${progreso.total}…` : "Cargar fotos"}
+        {progreso ? (
+          `Subiendo ${Math.min(progreso.hechos + 1, progreso.total)} de ${progreso.total}… No cierres esta pantalla.`
+        ) : (
+          (children ?? (
+            <>
+              <Layers />
+              Subir varias fotos
+            </>
+          ))
+        )}
       </Button>
     </FileTrigger>
   );

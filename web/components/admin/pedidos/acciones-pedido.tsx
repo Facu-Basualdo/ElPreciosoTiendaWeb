@@ -10,22 +10,19 @@ type Transicion = { a: EstadoPedido; etiqueta: string; variante: "primary" | "ou
 
 // Qué se puede hacer desde cada estado. Sin stock (todo es a pedido), sólo cancelar
 // pide confirmación; igual se puede reabrir.
-const CANCELAR = "El pedido deja de estar activo. Podés reabrirlo después si hace falta.";
+const CANCELAR = "Sale de «Para atender» y no cuenta en tus ventas. No se borra: lo podés volver a abrir.";
 const TRANSICIONES: Record<EstadoPedido, Transicion[]> = {
   pendiente: [
-    { a: "confirmado", etiqueta: "Confirmar", variante: "primary" },
-    { a: "cancelado", etiqueta: "Cancelar", variante: "danger-soft", aviso: CANCELAR },
+    { a: "confirmado", etiqueta: "Confirmar pedido", variante: "primary" },
+    { a: "cancelado", etiqueta: "Cancelar pedido", variante: "danger-soft", aviso: CANCELAR },
   ],
   confirmado: [
-    { a: "entregado", etiqueta: "Marcar entregado", variante: "primary" },
+    { a: "entregado", etiqueta: "Ya lo entregué", variante: "primary" },
     { a: "pendiente", etiqueta: "Volver a pendiente", variante: "outline" },
-    { a: "cancelado", etiqueta: "Cancelar", variante: "danger-soft", aviso: CANCELAR },
+    { a: "cancelado", etiqueta: "Cancelar pedido", variante: "danger-soft", aviso: CANCELAR },
   ],
-  entregado: [{ a: "confirmado", etiqueta: "Volver a confirmado", variante: "outline" }],
-  cancelado: [
-    { a: "pendiente", etiqueta: "Reabrir", variante: "outline" },
-    { a: "confirmado", etiqueta: "Confirmar", variante: "primary" },
-  ],
+  entregado: [{ a: "confirmado", etiqueta: "Todavía no lo entregué", variante: "outline" }],
+  cancelado: [{ a: "pendiente", etiqueta: "Volver a abrirlo", variante: "primary" }],
 };
 
 export function AccionesPedido({ id, estado, numero }: { id: string; estado: EstadoPedido; numero: number }) {
@@ -56,7 +53,7 @@ export function AccionesPedido({ id, estado, numero }: { id: string; estado: Est
             <AlertDialog.Header>
               <AlertDialog.Icon status={confirmando?.variante === "danger-soft" ? "danger" : "accent"} />
               <AlertDialog.Heading>
-                {confirmando?.etiqueta} el pedido #{numero}
+                ¿Cancelar el pedido #{numero}?
               </AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>{confirmando?.aviso}</AlertDialog.Body>

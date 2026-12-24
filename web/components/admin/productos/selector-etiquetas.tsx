@@ -120,11 +120,11 @@ export function SelectorEtiquetas({
         allowsEmptyCollection
       >
         <ComboBox.InputGroup>
-          <Input placeholder={pocas ? "¿Falta una? Escribila para crearla…" : unica && seleccionadas.length ? "Cambiar…" : "Buscar o crear…"} />
+          <Input placeholder={pocas ? "¿Falta una? Escribila acá" : unica && seleccionadas.length ? "Cambiar…" : "Buscar o crear…"} />
           <ComboBox.Trigger />
         </ComboBox.InputGroup>
         <ComboBox.Popover>
-          <ListBox renderEmptyState={() => <p className="p-3 text-sm text-muted">Escribí para crear un valor nuevo.</p>}>
+          <ListBox renderEmptyState={() => <p className="p-3 text-sm text-muted">Escribí para crear una nueva.</p>}>
             {[
               ...opciones.map((e) => (
                 <ListBox.Item key={e.id} id={e.id} textValue={e.valor}>

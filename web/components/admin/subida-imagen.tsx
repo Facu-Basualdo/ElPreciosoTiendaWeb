@@ -27,12 +27,18 @@ type Props = {
   etiqueta?: string;
 };
 
+const AYUDA_FORMATO: Record<Formato, string> = {
+  producto: "Foto parada, como las del celular. Si tiene otra forma, elegís qué parte se ve.",
+  bannerDesktop: "Tres veces más ancha que alta. Si tiene otra forma, elegís qué parte se ve.",
+  bannerMobile: "Apenas más alta que ancha. Si tiene otra forma, elegís qué parte se ve.",
+};
+
 // Subida con relación de aspecto FIJA. Si la imagen no coincide, se abre el recorte y
 // no se puede subir sin recortar. Sube directo del navegador a Storage (los Server
 // Actions cortan en 1 MB). Ver claude/web/imagenes.md#recorte-obligatorio
 export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, etiqueta }: Props) {
-  const { ancho, alto, etiqueta: relacion } = FORMATOS[formato];
-  const [cola, setCola] = useState<{ img: HTMLImageElement; nombre: string }[]>([]);
+  const { ancho, alto } = FORMATOS[formato];
+  const [cola, setCola] = useState<HTMLImageElement[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const actual = cola[0];
 
@@ -55,14 +61,14 @@ export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, eti
 
   const onDrop = useCallback(
     async (archivos: File[]) => {
-      const pendientes: { img: HTMLImageElement; nombre: string }[] = [];
+      const pendientes: HTMLImageElement[] = [];
       for (const archivo of archivos) {
         try {
           const img = await cargarImagen(archivo);
           if (esChica(img, formato)) {
-            toast(`"${archivo.name}" es chica (${img.naturalWidth}×${img.naturalHeight}): se va a ver pixelada.`);
+            toast(`"${archivo.name}" es muy chica: se va a ver borrosa. Si podés, usá la foto original.`);
           }
-          if (necesitaRecorte(img, formato)) pendientes.push({ img, nombre: archivo.name });
+          if (necesitaRecorte(img, formato)) pendientes.push(img);
           else await subir(img);
         } catch {
           toast.danger(`"${archivo.name}" no es una imagen válida.`);
@@ -91,26 +97,24 @@ export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, eti
         {/* El input lo crea react-dropzone y queda oculto: es el mecanismo del file picker, no UI. */}
         <input {...getInputProps()} aria-label={etiqueta ?? "Subir imagen"} />
         {subiendo ? <Spinner size="sm" color="current" /> : <CloudArrowUpIn className="size-6 text-muted" aria-hidden />}
-        <p className="text-sm font-medium">{etiqueta ?? (multiple ? "Arrastrá imágenes o tocá para elegir" : "Arrastrá una imagen o tocá para elegir")}</p>
+        <p className="text-sm font-medium">{etiqueta ?? (multiple ? "Tocá para elegir las fotos" : "Tocá para elegir la imagen")}</p>
         <p className="text-xs text-muted">
-          Relación {relacion} · se guarda en {ancho}×{alto} WebP
+          {AYUDA_FORMATO[formato]}
         </p>
       </div>
 
       {actual && (
         <DialogoRecorte
-          key={actual.img.src}
-          img={actual.img}
-          nombre={actual.nombre}
+          key={actual.src}
+          img={actual}
           aspecto={ancho / alto}
-          relacion={relacion}
           subiendo={subiendo}
           onConfirmar={async (recorte) => {
-            await subir(actual.img, recorte);
+            await subir(actual, recorte);
             setCola((c) => c.slice(1));
           }}
           onCancelar={() => {
-            URL.revokeObjectURL(actual.img.src);
+            URL.revokeObjectURL(actual.src);
             setCola((c) => c.slice(1));
           }}
         />
@@ -121,17 +125,13 @@ export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, eti
 
 function DialogoRecorte({
   img,
-  nombre,
   aspecto,
-  relacion,
   subiendo,
   onConfirmar,
   onCancelar,
 }: {
   img: HTMLImageElement;
-  nombre: string;
   aspecto: number;
-  relacion: string;
   subiendo: boolean;
   onConfirmar: (recorte: Recorte) => void;
   onCancelar: () => void;
@@ -145,11 +145,11 @@ function DialogoRecorte({
       <Modal.Container size="lg">
         <Modal.Dialog>
           <Modal.Header>
-            <Modal.Heading>Recortá la imagen ({relacion})</Modal.Heading>
+            <Modal.Heading>Elegí qué parte se ve</Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
-            <p className="truncate text-sm text-muted">
-              {nombre} · {img.naturalWidth}×{img.naturalHeight}. No tiene la relación {relacion}: elegí qué parte queda.
+            <p className="text-sm text-muted">
+              La imagen no tiene la forma del recuadro. Arrastrala para acomodarla y usá la barra de abajo para agrandarla.
             </p>
             <div className="relative h-[55vh] min-h-72 overflow-hidden rounded-xl bg-black">
               <Cropper
@@ -164,7 +164,7 @@ function DialogoRecorte({
                 showGrid
               />
             </div>
-            <Slider aria-label="Zoom" minValue={1} maxValue={4} step={0.05} value={zoom} onChange={(v) => setZoom(v as number)}>
+            <Slider aria-label="Agrandar" minValue={1} maxValue={4} step={0.05} value={zoom} onChange={(v) => setZoom(v as number)}>
               <Slider.Track>
                 <Slider.Fill />
                 <Slider.Thumb />
@@ -173,10 +173,10 @@ function DialogoRecorte({
           </Modal.Body>
           <Modal.Footer>
             <Button variant="ghost" onPress={onCancelar} isDisabled={subiendo}>
-              Descartar
+              Cancelar
             </Button>
             <Button isPending={subiendo} isDisabled={!recorte} onPress={() => recorte && onConfirmar(recorte)}>
-              Recortar y subir
+              Listo, subirla
             </Button>
           </Modal.Footer>
         </Modal.Dialog>

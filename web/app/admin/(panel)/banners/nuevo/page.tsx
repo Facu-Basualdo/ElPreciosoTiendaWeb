@@ -1,21 +1,18 @@
-import { ArrowLeft } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
 import type { Metadata } from "next";
-import NextLink from "next/link";
 import { Suspense } from "react";
 import { FormularioBanner } from "@/components/admin/banners/formulario-banner";
+import { Volver } from "@/components/admin/volver";
 import { requerirAdmin } from "@/lib/auth";
 import { destinosBanner } from "@/lib/admin/banners";
 
-export const metadata: Metadata = { title: "Nuevo banner" };
+export const metadata: Metadata = { title: "Nuevo cartel" };
 
 export default function PaginaNuevoBanner() {
   return (
     <div className="flex flex-col gap-5">
-      <NextLink href="/admin/banners" className="flex items-center gap-2 self-start text-sm text-muted hover:text-foreground">
-        <ArrowLeft className="size-4" /> Banners
-      </NextLink>
-      <h1 className="text-2xl font-semibold tracking-tight">Nuevo banner</h1>
+      <Volver href="/admin/banners">Carteles</Volver>
+      <h1 className="text-2xl font-semibold tracking-tight">Nuevo cartel</h1>
       <Suspense fallback={<Skeleton className="h-96 rounded-tarjeta" />}>
         <Formulario />
       </Suspense>

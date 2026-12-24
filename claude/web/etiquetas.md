@@ -76,7 +76,7 @@ En la edición de un producto (`SelectorEtiquetas`): **con hasta 20 valores, tod
 **Buscar antes de crear**: el autocompletar compara contra el slug normalizado, así
 "144hz" sugiere "144 Hz" existente en vez de crear un duplicado.
 
-`/admin/etiquetas` (grupos) y `/admin/etiquetas/[id]` (un grupo y sus valores). Acciones
+`/admin/etiquetas` (grupos) y `/admin/etiquetas/[id]` (un grupo y sus valores). En pantalla se llaman "Bases, dijes y colores": listas con opciones. Acciones
 en `app/admin/(panel)/etiquetas/acciones.ts`; **todas invalidan `etiquetas`, `facetas` y
 `productos`** (los nombres salen en fichas, tarjetas y filtros de muchos productos).
 
@@ -85,16 +85,16 @@ en `app/admin/(panel)/etiquetas/acciones.ts`; **todas invalidan `etiquetas`, `fa
   (ver [etiquetas supabase](../supabase/etiquetas.md#clave-de-las-variantes)). El panel
   no muestra slugs (ver [slugs](dashboard.md#slugs)).
 - **Duplicados**: el unique por slug rechaza "144 Hz" si existe "144Hz". Los que ya
-  existen con distinto slug ("Algodon" y "Algodón 100%") se juntan con **Fusionar**
-  (`fusionar_etiquetas`), que mueve productos, variantes y promociones.
+  existen con distinto slug ("Algodon" y "Algodón 100%") se juntan con **"Unir con otra"**
+  (`fusionar_etiquetas`; está en el diálogo de borrar), que mueve productos, variantes y promociones.
 - Borrar un valor lo saca de los productos; si está en una variante, la base lo impide
   y el panel muestra el mensaje.
 - El slug del grupo (la clave de la URL) se arma al crearlo y salta las reservadas
-  (`CLAVES_RESERVADAS`, igual que el `check` de la tabla). "Es de variante" se
+  (`CLAVES_RESERVADAS`, igual que el `check` de la tabla). "Con precio propio" (es de variante) se
   deshabilita si el grupo ya está en uso; la marca no se mueve de la primera posición.
 - El color se elige con `SelectorColor` (`ColorPicker` de HeroUI con colores típicos de
   ropa), nunca escribiendo un hex.
-- **La muestra de color depende de "Sus valores son colores"** (`grupos_etiqueta.con_color`), no de "es de variante": la memoria RAM es de variante y no tiene colores. Destildarla borra los `color_hex` del grupo, porque la tienda muestra el círculo siempre que haya uno.
+- **La muestra de color depende de "Son colores"** (`grupos_etiqueta.con_color`), no de "es de variante": la memoria RAM es de variante y no tiene colores. Destildarla borra los `color_hex` del grupo, porque la tienda muestra el círculo siempre que haya uno.
 
 ## Ver también
 

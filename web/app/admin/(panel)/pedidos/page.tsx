@@ -5,8 +5,11 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { Suspense } from "react";
 import type { EstadoPedido } from "./acciones";
-import { FILTROS_ESTADO, FiltrosPedidos, type FiltroEstado } from "@/components/admin/pedidos/filtros-pedidos";
+import { Buscador } from "@/components/admin/buscador";
+import { EncabezadoPagina } from "@/components/admin/encabezado-pagina";
+import { FiltrosEnlaces } from "@/components/admin/filtros-enlaces";
 import { ListaPedidos } from "@/components/admin/pedidos/lista-pedidos";
+import { filtroElegido, FILTROS_PEDIDO, type FiltroPedido } from "@/lib/admin/filtros";
 import { requerirAdmin } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Pedidos" };
@@ -18,12 +21,9 @@ const fecha = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: 
 export default function PaginaPedidos(props: PageProps<"/admin/pedidos">) {
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Pedidos</h1>
-        <p className="text-sm text-muted">Llegan desde el carrito de la tienda. Tocá un pedido para ver el detalle; el estado se cambia desde acá.</p>
-      </div>
+      <EncabezadoPagina tema="pedidos" />
       <Suspense fallback={<Skeleton className="h-12 rounded-xl" />}>
-        <FiltrosPedidos />
+        <Buscador etiqueta="Buscar pedidos" ejemplo="Buscar por nombre o número" />
       </Suspense>
       <Suspense fallback={<Skeleton className="h-96 rounded-tarjeta" />}>
         <Listado searchParams={props.searchParams} />
@@ -36,7 +36,7 @@ async function Listado({ searchParams }: { searchParams: PageProps<"/admin/pedid
   const sp = await searchParams;
   const { supabase } = await requerirAdmin();
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  const estado = (typeof sp.estado === "string" && sp.estado in FILTROS_ESTADO ? sp.estado : "activos") as FiltroEstado;
+  const estado = filtroElegido(sp.estado, FILTROS_PEDIDO, "activos");
   const pagina = Math.max(1, Number(sp.pagina) || 1);
 
   let consulta = supabase
@@ -55,23 +55,40 @@ async function Listado({ searchParams }: { searchParams: PageProps<"/admin/pedid
 
   const total = count ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  const url = (n: number) => {
+  const url = (n: number, filtro: FiltroPedido = estado) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
-    if (estado !== "activos") p.set("estado", estado);
+    if (filtro !== "activos") p.set("estado", filtro);
     if (n > 1) p.set("pagina", String(n));
     return `/admin/pedidos${p.size ? `?${p}` : ""}`;
   };
 
+  const filtros = (
+    <FiltrosEnlaces
+      titulo="Qué pedidos ver"
+      opciones={(Object.keys(FILTROS_PEDIDO) as FiltroPedido[]).map((f) => ({
+        id: f,
+        nombre: FILTROS_PEDIDO[f],
+        href: url(1, f),
+        activa: f === estado,
+        cantidad: f === estado ? total : undefined,
+      }))}
+    />
+  );
   if (!data.length) {
-    return <p className="rounded-tarjeta border border-border bg-surface p-8 text-center text-muted">No hay pedidos con estos filtros.</p>;
+    return (
+      <div className="flex flex-col gap-4">
+        {filtros}
+        <p className="rounded-tarjeta border border-border bg-surface p-8 text-center text-muted">
+          {q ? `No hay pedidos de «${q}» acá.` : estado === "activos" ? "No tenés pedidos para atender. Cuando llegue uno, aparece acá." : "Todavía no hay ninguno."}
+        </p>
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted">
-        {total} {total === 1 ? "pedido" : "pedidos"}
-      </p>
+    <div className="flex flex-col gap-4">
+      {filtros}
       <ListaPedidos
         pedidos={data.map((p) => ({
           id: p.id,
@@ -85,9 +102,9 @@ async function Listado({ searchParams }: { searchParams: PageProps<"/admin/pedid
         }))}
       />
       {paginas > 1 && (
-        <nav aria-label="Paginación" className="flex items-center justify-end gap-2 text-sm">
+        <nav aria-label="Paginación" className="flex items-center justify-center gap-3 text-sm sm:justify-end">
           {pagina > 1 && (
-            <NextLink href={url(pagina - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <NextLink href={url(pagina - 1)} className={buttonVariants({ variant: "outline" })}>
               <ChevronLeft /> Anterior
             </NextLink>
           )}
@@ -95,7 +112,7 @@ async function Listado({ searchParams }: { searchParams: PageProps<"/admin/pedid
             Página {pagina} de {paginas}
           </span>
           {pagina < paginas && (
-            <NextLink href={url(pagina + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <NextLink href={url(pagina + 1)} className={buttonVariants({ variant: "outline" })}>
               Siguiente <ChevronRight />
             </NextLink>
           )}

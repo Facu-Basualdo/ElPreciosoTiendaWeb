@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowRotateLeft, Camera, Picture } from "@gravity-ui/icons";
-import { Button, Label, Modal, ProgressBar, Slider, Switch, toast } from "@heroui/react";
+import { Button, Disclosure, Label, Modal, ProgressBar, Slider, Switch, toast, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import Image from "next/image";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { FileTrigger } from "react-aria-components";
 import {
@@ -9,8 +10,9 @@ import {
   cargarImagenUrl,
   dibujar,
   exportar,
+  FONDOS,
   LIENZO,
-  PLANTILLA,
+  pasarAFondo,
   quitarFondo,
   recortarTransparencia,
   REFUERZO_INICIAL,
@@ -18,15 +20,29 @@ import {
   SIN_AJUSTES,
   transformacionInicial,
   type Ajustes,
+  type FondoCargado,
   type Transformacion,
 } from "@/lib/admin/editor-foto";
 import { subirWebp } from "@/lib/admin/subir-imagen";
+import { SITIO } from "@/lib/sitio";
 import type { ImagenSubida } from "./subida-imagen";
 
 const TIPOS = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
+// Se recuerda el último fondo elegido: lo normal es cargar varias fotos seguidas iguales.
+const CLAVE_FONDO = "el-precioso:fondo-foto";
+function fondoRecordado(): string {
+  try {
+    const id = localStorage.getItem(CLAVE_FONDO);
+    if (FONDOS.some((f) => f.id === id)) return id!;
+  } catch {
+    // Sin localStorage (modo privado): el de siempre.
+  }
+  return FONDOS[0].id;
+}
+
 /**
- * Foto del celular → sin fondo → sobre la plantilla de marca, como las del catálogo.
+ * Foto del celular → sin fondo → sobre un fondo de la marca, como las del catálogo.
  * Guarda un WebP 1080×1920 en la galería del producto. Ver claude/web/editor-de-fotos.md
  */
 export function EditorFoto({
@@ -42,9 +58,9 @@ export function EditorFoto({
   const [abierto, setAbierto] = useState(false);
   return (
     <>
-      <Button variant={destacado ? "primary" : "secondary"} size={destacado ? "lg" : "md"} fullWidth={destacado} onPress={() => setAbierto(true)}>
+      <Button variant={destacado ? "primary" : "outline"} size={destacado ? "lg" : "md"} fullWidth={destacado} onPress={() => setAbierto(true)}>
         <Picture />
-        Foto con la plantilla
+        Foto con fondo de {SITIO.nombre}
       </Button>
       {abierto && <Dialogo carpeta={carpeta} onGuardada={onGuardada} onCerrar={() => setAbierto(false)} />}
     </>
@@ -62,7 +78,8 @@ function Dialogo({
   onGuardada: (imagen: ImagenSubida) => Promise<void>;
   onCerrar: () => void;
 }) {
-  const [plantilla, setPlantilla] = useState<HTMLImageElement | null>(null);
+  const [fondoId, setFondoId] = useState(fondoRecordado);
+  const [imagenes, setImagenes] = useState<Record<string, HTMLImageElement>>({});
   const [procesando, setProcesando] = useState(false);
   const [progreso, setProgreso] = useState<number | null>(null);
   const [bases, setBases] = useState<Bases | null>(null);
@@ -74,8 +91,17 @@ function Dialogo({
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    cargarImagenUrl(PLANTILLA).then(setPlantilla, () => toast.danger("No se pudo cargar la plantilla."));
+    // Todos de entrada: así cambiar de fondo es instantáneo.
+    for (const f of FONDOS) {
+      cargarImagenUrl(f.archivo).then(
+        (img) => setImagenes((i) => ({ ...i, [f.id]: img })),
+        () => toast.danger(`No se pudo cargar el fondo «${f.nombre}».`),
+      );
+    }
   }, []);
+  const fondo = FONDOS.find((f) => f.id === fondoId) ?? FONDOS[0];
+  const imagenFondo = imagenes[fondo.id];
+  const fondoCargado = useMemo(() => (imagenFondo ? { fondo, imagen: imagenFondo } : null), [fondo, imagenFondo]);
 
   const sinFondo = !!(usarSinFondo && bases?.sinFondo);
   const base = bases ? (sinFondo && bases.sinFondo ? bases.sinFondo : bases.conFondo) : null;
@@ -85,7 +111,19 @@ function Dialogo({
   const reforzada = useMemo(() => (base && sinFondo ? reforzarRecorte(base, refuerzoDiferido) : base), [base, sinFondo, refuerzoDiferido]);
   const objeto = useMemo(() => (reforzada ? aplicarAjustes(reforzada, ajustesDiferidos) : null), [reforzada, ajustesDiferidos]);
   // El slider de tamaño es relativo a "entra justo en la zona libre" (100%).
-  const escalaBase = useMemo(() => (base ? transformacionInicial(base).escala : 1), [base]);
+  const escalaBase = useMemo(() => (base ? transformacionInicial(base, fondo).escala : 1), [base, fondo]);
+
+  function elegirFondo(id: string) {
+    const nuevo = FONDOS.find((f) => f.id === id);
+    if (!nuevo || nuevo === fondo) return;
+    if (base && t) setT(pasarAFondo(t, base, fondo, nuevo));
+    setFondoId(nuevo.id);
+    try {
+      localStorage.setItem(CLAVE_FONDO, nuevo.id);
+    } catch {
+      // Sin localStorage no se recuerda, nada más.
+    }
+  }
 
   async function procesar(archivos: FileList | null) {
     const archivo = archivos?.[0];
@@ -108,7 +146,7 @@ function Dialogo({
       setUsarSinFondo(!!sinFondo);
       setAjustes(SIN_AJUSTES);
       setRefuerzo(REFUERZO_INICIAL);
-      setT(transformacionInicial(sinFondo ?? conFondo));
+      setT(transformacionInicial(sinFondo ?? conFondo, fondo));
     } catch {
       toast.danger("Esa imagen no se pudo abrir. Probá con una foto JPG o PNG.");
     } finally {
@@ -117,13 +155,13 @@ function Dialogo({
   }
 
   async function guardar() {
-    if (!plantilla || !objeto || !t) return;
+    if (!fondoCargado || !objeto || !t) return;
     setGuardando(true);
     try {
-      const blob = await exportar(plantilla, objeto, t, sombra);
+      const blob = await exportar(fondoCargado, objeto, t, sombra);
       const path = await subirWebp(carpeta, blob);
       await onGuardada({ path, ancho: LIENZO.ancho, alto: LIENZO.alto });
-      toast.success("Foto agregada a la galería");
+      toast.success("Listo: la foto ya está en el producto");
       onCerrar();
     } catch (e) {
       toast.danger(`No se pudo guardar la foto: ${e instanceof Error ? e.message : "error desconocido"}`);
@@ -132,59 +170,36 @@ function Dialogo({
     }
   }
 
-  const listo = !!(plantilla && objeto && t);
+  const listo = !!(fondoCargado && objeto && t);
+  const editando = !!bases && !procesando;
 
   return (
     <Modal.Backdrop isOpen isDismissable={false} onOpenChange={(abierto) => !abierto && onCerrar()}>
       <Modal.Container size="full">
-        <Modal.Dialog>
+        <Modal.Dialog className="p-4 sm:p-6">
           <Modal.CloseTrigger />
           <Modal.Header>
-            <Modal.Heading>Foto con la plantilla</Modal.Heading>
+            <Modal.Heading>{editando ? "Acomodá la foto" : "Foto del producto"}</Modal.Heading>
           </Modal.Header>
           <Modal.Body>
-            {!bases || procesando ? (
+            {!editando ? (
               <PasoElegir procesando={procesando} progreso={progreso} onElegir={procesar} />
             ) : (
-              <div className="grid gap-6 md:grid-cols-[minmax(0,22rem)_1fr]">
-                <div className="mx-auto w-full max-w-[22rem]">
-                  {listo ? (
-                    <Lienzo plantilla={plantilla} objeto={objeto} t={t} sombra={sombra} onCambiar={setT} />
-                  ) : (
-                    <div className="aspect-[9/16] w-full animate-pulse rounded-xl bg-surface-secondary" />
-                  )}
-                  <p className="mt-2 text-center text-xs text-muted">
-                    Arrastrá para mover · pellizcá para agrandar y girar
-                  </p>
+              <div className="grid gap-4 md:grid-cols-[auto_minmax(0,26rem)] md:justify-center md:gap-10">
+                {/* En el celular la foto queda fija arriba: se ve el efecto de cada control. */}
+                <div className="sticky top-0 z-10 bg-overlay pb-3 md:static md:pb-0">
+                  <div className="mx-auto flex w-fit gap-3 sm:gap-4">
+                    {listo ? (
+                      <Lienzo fondo={fondoCargado} objeto={objeto} t={t} sombra={sombra} onCambiar={setT} />
+                    ) : (
+                      <div className={`${TAMANO_LIENZO} animate-pulse rounded-xl bg-surface-secondary`} />
+                    )}
+                    <SelectorFondo elegido={fondo.id} onElegir={elegirFondo} />
+                  </div>
+                  <p className="mt-2 text-center text-sm text-muted">Arrastrá el prendedor para moverlo. Con dos dedos lo agrandás y lo girás.</p>
                 </div>
 
-                <div className="flex w-full max-w-md flex-col gap-5">
-                  <Switch
-                    isSelected={usarSinFondo && !!bases.sinFondo}
-                    isDisabled={!bases.sinFondo}
-                    onChange={(v) => {
-                      setUsarSinFondo(v);
-                      setT(transformacionInicial(v && bases.sinFondo ? bases.sinFondo : bases.conFondo));
-                    }}
-                  >
-                    <Switch.Content>
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
-                      <Label>Quitar el fondo</Label>
-                    </Switch.Content>
-                  </Switch>
-                  {sinFondo && (
-                    <Control
-                      etiqueta="Rellenar transparencias"
-                      valor={refuerzo}
-                      min={0}
-                      max={1}
-                      paso={0.01}
-                      onCambiar={setRefuerzo}
-                    />
-                  )}
-
+                <div className="flex w-full flex-col gap-5 pb-2 text-foreground">
                   {t && (
                     <>
                       <Control
@@ -196,7 +211,7 @@ function Dialogo({
                         onCambiar={(relativa) => setT({ ...t, escala: relativa * escalaBase })}
                       />
                       <Control
-                        etiqueta="Giro"
+                        etiqueta="Girar"
                         valor={t.angulo}
                         min={-180}
                         max={180}
@@ -207,52 +222,79 @@ function Dialogo({
                     </>
                   )}
                   <Control
-                    etiqueta="Brillo"
+                    etiqueta="Más claro o más oscuro"
                     valor={ajustes.brillo}
                     min={0.5}
                     max={1.6}
                     paso={0.01}
                     onCambiar={(brillo) => setAjustes((a) => ({ ...a, brillo }))}
                   />
-                  <Control
-                    etiqueta="Contraste"
-                    valor={ajustes.contraste}
-                    min={0.5}
-                    max={1.6}
-                    paso={0.01}
-                    onCambiar={(contraste) => setAjustes((a) => ({ ...a, contraste }))}
-                  />
-                  <Control
-                    etiqueta="Saturación"
-                    valor={ajustes.saturacion}
-                    min={0}
-                    max={2}
-                    paso={0.01}
-                    onCambiar={(saturacion) => setAjustes((a) => ({ ...a, saturacion }))}
-                  />
-                  <Switch isSelected={sombra} onChange={setSombra}>
-                    <Switch.Content>
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
-                      <Label>Sombra suave</Label>
-                    </Switch.Content>
-                  </Switch>
+
+                  <Disclosure className="rounded-xl border border-border">
+                    <Disclosure.Heading>
+                      <Disclosure.Trigger className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium">
+                        Más ajustes
+                        <Disclosure.Indicator />
+                      </Disclosure.Trigger>
+                    </Disclosure.Heading>
+                    <Disclosure.Content>
+                      <Disclosure.Body className="flex flex-col gap-5 px-4 pb-4">
+                        {sinFondo && (
+                          <div className="flex flex-col gap-1">
+                            <Control
+                              etiqueta="Reforzar cintas claras"
+                              valor={refuerzo}
+                              min={0}
+                              max={1}
+                              paso={0.01}
+                              onCambiar={setRefuerzo}
+                            />
+                            <p className="text-xs text-muted">Subilo si alguna cinta o tela se ve lavada o transparente.</p>
+                          </div>
+                        )}
+                        <Control
+                          etiqueta="Contraste"
+                          valor={ajustes.contraste}
+                          min={0.5}
+                          max={1.6}
+                          paso={0.01}
+                          onCambiar={(contraste) => setAjustes((a) => ({ ...a, contraste }))}
+                        />
+                        <Control
+                          etiqueta="Fuerza de los colores"
+                          valor={ajustes.saturacion}
+                          min={0}
+                          max={2}
+                          paso={0.01}
+                          onCambiar={(saturacion) => setAjustes((a) => ({ ...a, saturacion }))}
+                        />
+                        <Interruptor valor={sombra} onCambiar={setSombra} etiqueta="Sombra suave" />
+                        <Interruptor
+                          valor={usarSinFondo && !!bases.sinFondo}
+                          deshabilitado={!bases.sinFondo}
+                          onCambiar={(v) => {
+                            setUsarSinFondo(v);
+                            setT(transformacionInicial(v && bases.sinFondo ? bases.sinFondo : bases.conFondo, fondo));
+                          }}
+                          etiqueta="Quitar lo que hay detrás del prendedor"
+                        />
+                      </Disclosure.Body>
+                    </Disclosure.Content>
+                  </Disclosure>
 
                   <div className="flex flex-wrap gap-2">
                     <Button
                       variant="outline"
-                      size="sm"
                       onPress={() => {
                         setAjustes(SIN_AJUSTES);
                         setRefuerzo(REFUERZO_INICIAL);
-                        if (base) setT(transformacionInicial(base));
+                        if (base) setT(transformacionInicial(base, fondo));
                       }}
                     >
                       <ArrowRotateLeft />
-                      Volver a empezar
+                      Deshacer ajustes
                     </Button>
-                    <Button variant="ghost" size="sm" onPress={() => setBases(null)}>
+                    <Button variant="ghost" onPress={() => setBases(null)}>
                       Usar otra foto
                     </Button>
                   </div>
@@ -260,17 +302,46 @@ function Dialogo({
               </div>
             )}
           </Modal.Body>
-          <Modal.Footer>
-            <Button variant="ghost" onPress={onCerrar} isDisabled={guardando}>
-              Cancelar
-            </Button>
-            <Button isPending={guardando} isDisabled={!listo || procesando} onPress={guardar}>
-              Guardar en la galería
-            </Button>
-          </Modal.Footer>
+          {editando && (
+            <Modal.Footer>
+              <Button variant="ghost" onPress={onCerrar} isDisabled={guardando}>
+                Cancelar
+              </Button>
+              <Button isPending={guardando} isDisabled={!listo} onPress={guardar} className="flex-1 sm:flex-none">
+                Guardar foto
+              </Button>
+            </Modal.Footer>
+          )}
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
+  );
+}
+
+function SelectorFondo({ elegido, onElegir }: { elegido: string; onElegir: (id: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2 text-foreground">
+      <p id="titulo-fondo" className="text-sm font-medium">
+        Fondo
+      </p>
+      <ToggleButtonGroup
+        aria-labelledby="titulo-fondo"
+        orientation="vertical"
+        selectionMode="single"
+        disallowEmptySelection
+        isDetached
+        selectedKeys={[elegido]}
+        onSelectionChange={(k) => onElegir(String([...k][0]))}
+        className="flex flex-col gap-2"
+      >
+        {FONDOS.map((f) => (
+          <ToggleButton key={f.id} id={f.id} className="h-auto w-full flex-col gap-1 rounded-xl p-1.5 text-xs md:h-auto">
+            <Image src={f.archivo} alt="" width={63} height={112} sizes="64px" className="h-16 w-auto rounded-md sm:h-24" />
+            {f.nombre}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+    </div>
   );
 }
 
@@ -286,9 +357,9 @@ function PasoElegir({
   if (procesando) {
     return (
       <div className="mx-auto flex max-w-md flex-col gap-3 py-16 text-center">
-        <p className="font-medium">Quitando el fondo…</p>
+        <p className="text-base font-medium text-foreground">Recortando el prendedor…</p>
         <ProgressBar
-          aria-label="Quitando el fondo"
+          aria-label="Recortando el prendedor"
           isIndeterminate={progreso === null || progreso >= 1}
           value={progreso === null ? undefined : Math.round(progreso * 100)}
         >
@@ -297,33 +368,64 @@ function PasoElegir({
           </ProgressBar.Track>
         </ProgressBar>
         <p className="text-sm text-muted">
-          La primera vez se baja el programa que recorta (unos 80 MB): conviene estar con Wi-Fi. Después es mucho más rápido.
+          Puede tardar un ratito: no cierres esta pantalla. La primera vez se baja el programa que recorta (unos 80 MB), así
+          que conviene estar con Wi-Fi. Después es mucho más rápido.
         </p>
       </div>
     );
   }
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-12 text-center">
-      <p className="text-muted">
-        Sacale una foto al prendedor sobre una superficie lisa y con buena luz. El fondo se quita solo y queda sobre la
-        plantilla de la marca. Si tiene organza o cintas claras, mejor sobre un fondo oscuro; si igual se ven lavadas, subí
-        «Rellenar transparencias».
-      </p>
-      <div className="flex flex-wrap justify-center gap-2">
+    <div className="mx-auto flex max-w-md flex-col gap-6 py-6 sm:py-10">
+      <ol className="flex flex-col gap-3 text-base text-foreground">
+        {[
+          "Apoyá el prendedor sobre algo liso y con buena luz.",
+          "Si tiene cintas blancas o transparentes, mejor sobre algo oscuro.",
+          `Sacá la foto: lo de atrás se borra solo y elegís el fondo de ${SITIO.nombre}.`,
+        ].map((texto, n) => (
+          <li key={texto} className="flex gap-3">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-noche text-sm font-semibold text-marfil">{n + 1}</span>
+            <span className="pt-0.5">{texto}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-col gap-3">
         <FileTrigger acceptedFileTypes={TIPOS} defaultCamera="environment" onSelect={onElegir}>
-          <Button size="lg">
+          <Button size="lg" fullWidth>
             <Camera />
-            Sacar foto
+            Sacar la foto ahora
           </Button>
         </FileTrigger>
         <FileTrigger acceptedFileTypes={TIPOS} onSelect={onElegir}>
-          <Button size="lg" variant="outline">
+          <Button size="lg" variant="outline" fullWidth>
             <Picture />
-            Elegir de la galería
+            Usar una que ya saqué
           </Button>
         </FileTrigger>
       </div>
     </div>
+  );
+}
+
+function Interruptor({
+  etiqueta,
+  valor,
+  deshabilitado,
+  onCambiar,
+}: {
+  etiqueta: string;
+  valor: boolean;
+  deshabilitado?: boolean;
+  onCambiar: (v: boolean) => void;
+}) {
+  return (
+    <Switch isSelected={valor} isDisabled={deshabilitado} onChange={onCambiar}>
+      <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Label>{etiqueta}</Label>
+      </Switch.Content>
+    </Switch>
   );
 }
 
@@ -358,18 +460,21 @@ function Control({
   );
 }
 
+// Se mide por el alto de la pantalla: en el celular entran la foto y los controles.
+const TAMANO_LIENZO = "aspect-[9/16] h-[44dvh] md:h-[min(64dvh,38rem)]";
+
 /**
  * Vista previa a escala del lienzo 1080×1920. Un dedo mueve; dos dedos escalan y giran.
  * Con teclado: flechas mueven, + y − cambian el tamaño, [ y ] giran.
  */
 function Lienzo({
-  plantilla,
+  fondo,
   objeto,
   t,
   sombra,
   onCambiar,
 }: {
-  plantilla: HTMLImageElement;
+  fondo: FondoCargado;
   objeto: HTMLCanvasElement;
   t: Transformacion;
   sombra: boolean;
@@ -382,9 +487,9 @@ function Lienzo({
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
-    const id = requestAnimationFrame(() => dibujar(ctx, plantilla, objeto, t, sombra));
+    const id = requestAnimationFrame(() => dibujar(ctx, fondo, objeto, t, sombra));
     return () => cancelAnimationFrame(id);
-  }, [plantilla, objeto, t, sombra]);
+  }, [fondo, objeto, t, sombra]);
 
   // Puntos de la pantalla → px del lienzo.
   const aLienzo = (e: React.PointerEvent) => {
@@ -404,7 +509,7 @@ function Lienzo({
       tabIndex={0}
       role="img"
       aria-label="Vista previa de la foto. Flechas para mover, más y menos para el tamaño, corchetes para girar."
-      className="aspect-[9/16] w-full touch-none select-none rounded-xl border border-border outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className={`${TAMANO_LIENZO} touch-none select-none rounded-xl border border-border outline-none focus-visible:ring-2 focus-visible:ring-focus`}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         punteros.current.set(e.pointerId, aLienzo(e));

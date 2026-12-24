@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowsRotateRight, TrashBin } from "@gravity-ui/icons";
+import { ArrowDown, ArrowUp, TrashBin } from "@gravity-ui/icons";
 import { AlertDialog, Button, Form, Input, Label, ListBox, Select, TextField, toast } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -16,7 +16,7 @@ import { Seccion } from "../seccion";
 import { SelectorColor } from "../selector-color";
 
 /**
- * Valores de un grupo. Si dos valores son lo mismo, se fusionan.
+ * Las opciones de una lista. Si dos son lo mismo, se unen (desde Borrar).
  * Ver claude/web/etiquetas.md#en-el-dashboard
  */
 export function EditorValores({ grupoId, conColor, etiquetas }: { grupoId: string; conColor: boolean; etiquetas: EtiquetaConUso[] }) {
@@ -45,8 +45,8 @@ export function EditorValores({ grupoId, conColor, etiquetas }: { grupoId: strin
 
   return (
     <Seccion
-      titulo="Valores"
-      descripcion={`El orden es el de los filtros y del selector de la ficha. "144Hz" y "144 Hz" cuentan como el mismo valor: no se puede cargar dos veces.`}
+      titulo="Opciones"
+      descripcion="Para cambiar un nombre, escribí encima y tocá «Guardar». Las flechas cambian el orden en que las ve la gente."
     >
       {orden.length > 0 && (
         <ol className="flex flex-col divide-y divide-separator rounded-xl border border-border">
@@ -94,14 +94,12 @@ function FilaValor({
   const cambio = valor.trim() !== e.valor || (color || null) !== e.colorHex;
 
   return (
-    <li className="flex flex-wrap items-center gap-3 p-3">
-      <TextField aria-label={`Valor de ${e.valor}`} value={valor} onChange={setValor} maxLength={60} className="min-w-40 flex-1">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
+      <TextField aria-label={`Nombre de ${e.valor}`} value={valor} onChange={setValor} maxLength={60} className="basis-full sm:min-w-48 sm:flex-1 sm:basis-auto">
         <Input />
       </TextField>
       {conColor && <SelectorColor valor={color || null} onChange={(c) => setColor(c ?? "")} etiqueta={`Color de ${e.valor}`} />}
-      <div className="flex w-40 shrink-0 flex-col text-xs text-muted">
-        <span>{e.usos ? `En ${e.usos} ${e.usos === 1 ? "producto o variante" : "productos o variantes"}` : "Sin uso"}</span>
-      </div>
+      <span className="min-w-28 flex-1 text-sm text-muted sm:w-36 sm:flex-none">{enUso(e)}</span>
       {cambio && (
         <Button
           size="sm"
@@ -110,7 +108,7 @@ function FilaValor({
             iniciar(async () => {
               const r = await guardarEtiqueta(e.id, valor, color || null);
               if (!r.ok) return void toast.danger(r.error);
-              toast("Valor guardado");
+              toast("Guardado");
               router.refresh();
             })
           }
@@ -119,44 +117,41 @@ function FilaValor({
         </Button>
       )}
       <div className="ml-auto flex">
-        <Button isIconOnly size="sm" variant="ghost" aria-label={`Subir ${e.valor}`} isDisabled={primero} onPress={() => mover(-1)}>
+        <Button isIconOnly variant="ghost" aria-label={`Subir ${e.valor}`} isDisabled={primero} onPress={() => mover(-1)}>
           <ArrowUp />
         </Button>
-        <Button isIconOnly size="sm" variant="ghost" aria-label={`Bajar ${e.valor}`} isDisabled={ultimo} onPress={() => mover(1)}>
+        <Button isIconOnly variant="ghost" aria-label={`Bajar ${e.valor}`} isDisabled={ultimo} onPress={() => mover(1)}>
           <ArrowDown />
         </Button>
-        {otras.length > 0 && <Fusionar etiqueta={e} otras={otras} />}
-        <Borrar etiqueta={e} />
+        <Borrar etiqueta={e} otras={otras} />
       </div>
     </li>
   );
 }
 
-function Fusionar({ etiqueta: e, otras }: { etiqueta: EtiquetaConUso; otras: EtiquetaConUso[] }) {
+const enUso = (e: EtiquetaConUso) => (e.usos ? `En ${e.usos} ${e.usos === 1 ? "producto" : "productos"}` : "Sin usar");
+
+/** Para una opción repetida ("Imán" e "Iman"): sus productos pasan a la otra. */
+function Unir({ etiqueta: e, otras, cerrar }: { etiqueta: EtiquetaConUso; otras: EtiquetaConUso[]; cerrar: () => void }) {
   const router = useRouter();
-  const [abierto, setAbierto] = useState(false);
   const [destino, setDestino] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   const nombreDestino = otras.find((o) => o.id === destino)?.valor;
   return (
-    <>
-      <Button isIconOnly size="sm" variant="ghost" aria-label={`Fusionar ${e.valor} con otro valor`} onPress={() => setAbierto(true)}>
-        <ArrowsRotateRight />
-      </Button>
-      <AlertDialog.Backdrop isOpen={abierto} onOpenChange={setAbierto}>
+      <AlertDialog.Backdrop isOpen onOpenChange={(abierto) => !abierto && cerrar()}>
         <AlertDialog.Container>
           <AlertDialog.Dialog>
             <AlertDialog.Header>
               <AlertDialog.Icon status="accent" />
-              <AlertDialog.Heading>Fusionar «{e.valor}»</AlertDialog.Heading>
+              <AlertDialog.Heading>Unir «{e.valor}» con otra</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col gap-4">
               <p>
-                Los productos, variantes y promociones que usan «{e.valor}» pasan a usar el valor que elijas, y «{e.valor}» se
-                borra. No se puede deshacer.
+                Los productos que tienen «{e.valor}» pasan a tener la que elijas, y «{e.valor}» se borra. No se puede
+                deshacer.
               </p>
-              <Select value={destino} onChange={(v) => setDestino(typeof v === "string" ? v : null)} placeholder="Elegí un valor">
-                <Label>Fusionar en</Label>
+              <Select value={destino} onChange={(v) => setDestino(typeof v === "string" ? v : null)} placeholder="Elegí una">
+                <Label>¿Con cuál?</Label>
                 <Select.Trigger>
                   <Select.Value />
                   <Select.Indicator />
@@ -174,7 +169,7 @@ function Fusionar({ etiqueta: e, otras }: { etiqueta: EtiquetaConUso; otras: Eti
               </Select>
             </AlertDialog.Body>
             <AlertDialog.Footer>
-              <Button variant="ghost" onPress={() => setAbierto(false)}>
+              <Button variant="ghost" onPress={cerrar}>
                 Cancelar
               </Button>
               <Button
@@ -185,29 +180,29 @@ function Fusionar({ etiqueta: e, otras }: { etiqueta: EtiquetaConUso; otras: Eti
                   iniciar(async () => {
                     const r = await fusionarEtiquetas(e.id, destino);
                     if (!r.ok) return void toast.danger(r.error);
-                    toast(`«${e.valor}» se fusionó en «${nombreDestino}»`);
-                    setAbierto(false);
+                    toast(`Listo: ahora es todo «${nombreDestino}»`);
+                    cerrar();
                     router.refresh();
                   })
                 }
               >
-                Fusionar
+                Unir
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
-    </>
   );
 }
 
-function Borrar({ etiqueta: e }: { etiqueta: EtiquetaConUso }) {
+function Borrar({ etiqueta: e, otras }: { etiqueta: EtiquetaConUso; otras: EtiquetaConUso[] }) {
   const router = useRouter();
+  const [uniendo, setUniendo] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const [pendiente, iniciar] = useTransition();
   return (
     <>
-      <Button isIconOnly size="sm" variant="ghost" aria-label={`Borrar ${e.valor}`} onPress={() => setAbierto(true)}>
+      <Button isIconOnly variant="ghost" aria-label={`Borrar ${e.valor}`} onPress={() => setAbierto(true)}>
         <TrashBin />
       </Button>
       <AlertDialog.Backdrop isOpen={abierto} onOpenChange={setAbierto}>
@@ -217,10 +212,27 @@ function Borrar({ etiqueta: e }: { etiqueta: EtiquetaConUso }) {
               <AlertDialog.Icon status="danger" />
               <AlertDialog.Heading>¿Borrar «{e.valor}»?</AlertDialog.Heading>
             </AlertDialog.Header>
-            <AlertDialog.Body>
-              {e.usos
-                ? `Está en ${e.usos} ${e.usos === 1 ? "producto o variante" : "productos o variantes"}: se saca de los productos. Si es de una variante, no se puede borrar hasta cambiar esa variante.`
-                : "No la usa ningún producto."}
+            <AlertDialog.Body className="flex flex-col gap-3">
+              <p>
+                {e.usos
+                  ? `La ${e.usos === 1 ? "tiene 1 producto" : `tienen ${e.usos} productos`}: se les saca. Si es una base que algún producto ofrece, primero hay que dejar de ofrecerla ahí.`
+                  : "No la usa ningún producto."}
+              </p>
+              {e.usos > 0 && otras.length > 0 && (
+                <>
+                  <p>¿Está repetida con otro nombre? Mejor unilas: los productos no pierden el dato.</p>
+                  <Button
+                    variant="outline"
+                    className="self-start"
+                    onPress={() => {
+                      setAbierto(false);
+                      setUniendo(true);
+                    }}
+                  >
+                    Unir con otra
+                  </Button>
+                </>
+              )}
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button variant="ghost" onPress={() => setAbierto(false)}>
@@ -233,7 +245,7 @@ function Borrar({ etiqueta: e }: { etiqueta: EtiquetaConUso }) {
                   iniciar(async () => {
                     const r = await borrarEtiqueta(e.id);
                     if (!r.ok) return void toast.danger(r.error);
-                    toast("Valor borrado");
+                    toast("Opción borrada");
                     setAbierto(false);
                     router.refresh();
                   })
@@ -245,6 +257,7 @@ function Borrar({ etiqueta: e }: { etiqueta: EtiquetaConUso }) {
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
+      {uniendo && <Unir etiqueta={e} otras={otras} cerrar={() => setUniendo(false)} />}
     </>
   );
 }
@@ -269,10 +282,10 @@ function NuevoValor({ grupoId, conColor }: { grupoId: string; conColor: boolean 
       }}
     >
       <TextField isRequired value={valor} onChange={setValor} maxLength={60} className="min-w-48 flex-1">
-        <Label>Nuevo valor</Label>
-        <Input placeholder="Ej: 165 Hz" />
+        <Label>Agregar una opción</Label>
+        <Input placeholder="Escribila acá" />
       </TextField>
-      {conColor && <SelectorColor valor={color || null} onChange={(c) => setColor(c ?? "")} etiqueta="Color del valor nuevo" />}
+      {conColor && <SelectorColor valor={color || null} onChange={(c) => setColor(c ?? "")} etiqueta="Color de la opción nueva" />}
       <Button type="submit" variant="outline" isPending={pendiente}>
         Agregar
       </Button>

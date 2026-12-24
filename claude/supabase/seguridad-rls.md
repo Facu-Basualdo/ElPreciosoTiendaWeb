@@ -38,7 +38,7 @@ vieja tabla `admins` (migración `staff_y_stock`).
 | Función | Devuelve | Para |
 |---|---|---|
 | `private.es_admin()` | fila activa en `staff` | Las ~70 policies del panel |
-| `public.asignar_staff(email, nombre, activo)` | el `user_id` | Alta y cambios desde el panel (Usuarios) |
+| `public.asignar_staff(email, nombre, activo)` | el `user_id` | Alta y cambios desde el panel (Personas con acceso) |
 
 - **Las `private.*` son `security definer`**: si corrieran como el usuario, chocarían con el
   RLS de `staff`. Viven en `private`, que la Data API no expone: una definer en `public`
@@ -124,7 +124,7 @@ los sign-ups.**
 
 ### Alta de personal
 
-- **Desde el panel** (Usuarios): email de una cuenta que ya existe y nombre
+- **Desde el panel** (Personas con acceso): email de una cuenta que ya existe y nombre
   (`asignar_staff`). Con los sign-ups cerrados, las cuentas se crean con el script.
 - **Con script** (el primer admin, el usuario de prueba): `cd web && node
   scripts/crear-admin.mjs email@dominio.com [--sin-permisos]` (ver

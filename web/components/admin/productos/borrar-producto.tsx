@@ -15,8 +15,8 @@ export function BorrarProducto({ id, nombre }: { id: string; nombre: string }) {
   return (
     <Seccion
       id="borrar"
-      titulo="Borrar producto"
-      descripcion="Para sacarlo de la tienda sin perderlo, apagá «Mostrar en la tienda». Borrar elimina también sus imágenes y variantes."
+      titulo="Borrar el producto"
+      descripcion="Si sólo querés que no se vea, apagá «Mostrar en la tienda». Borrar elimina también sus fotos y no se puede deshacer."
       acciones={
         <Button variant="danger-soft" onPress={() => setAbierto(true)}>
           <TrashBin />
@@ -32,8 +32,7 @@ export function BorrarProducto({ id, nombre }: { id: string; nombre: string }) {
               <AlertDialog.Heading>¿Borrar «{nombre}»?</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              Se borran el producto, sus imágenes y sus bases. Los pedidos ya hechos lo conservan (guardan una copia). No
-              se puede deshacer.
+              Se borran el producto y sus fotos. Los pedidos que ya te hicieron no cambian. No se puede deshacer.
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button variant="ghost" onPress={() => setAbierto(false)}>

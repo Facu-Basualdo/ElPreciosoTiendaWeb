@@ -1,8 +1,7 @@
-import { ArrowLeft } from "@gravity-ui/icons";
 import type { Metadata } from "next";
-import NextLink from "next/link";
 import { CambiarContrasena } from "@/components/admin/cambiar-contrasena";
 import { Seccion } from "@/components/admin/seccion";
+import { Volver } from "@/components/admin/volver";
 
 export const metadata: Metadata = { title: "Mi contraseña" };
 
@@ -10,11 +9,9 @@ export const metadata: Metadata = { title: "Mi contraseña" };
 export default function PaginaContrasena() {
   return (
     <div className="flex flex-col gap-5">
-      <NextLink href="/admin/ajustes" className="flex items-center gap-2 self-start text-sm text-muted hover:text-foreground">
-        <ArrowLeft className="size-4" /> Ajustes
-      </NextLink>
+      <Volver href="/admin/ajustes">Ajustes</Volver>
       <h1 className="text-2xl font-semibold tracking-tight">Mi contraseña</h1>
-      <Seccion titulo="Cambiar contraseña" descripcion="Cambia la contraseña con la que entrás a este panel. La sesión abierta sigue andando.">
+      <Seccion titulo="Cambiar la contraseña" descripcion="Es la que usás para entrar a este panel. Anotala en un lugar seguro: la vas a necesitar la próxima vez que entres.">
         <CambiarContrasena />
       </Seccion>
     </div>

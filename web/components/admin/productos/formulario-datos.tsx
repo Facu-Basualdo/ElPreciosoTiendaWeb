@@ -3,6 +3,7 @@
 import { Description, Disclosure, Form, Input, Label, ListBox, NumberField, Select, Switch, TextField, toast } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { guardarDatos, guardarEtiquetas } from "@/app/admin/(panel)/productos/acciones";
+import { enLista, NOMBRE_BORRADOR } from "@/lib/admin/completar";
 import type { GrupoAdmin, ProductoAdmin } from "@/lib/admin/productos";
 import { SITIO } from "@/lib/sitio";
 import { Seccion } from "../seccion";
@@ -11,7 +12,6 @@ import { useCategoriaProducto } from "./categoria-producto";
 import { usePrecioEnVivo, useSeccionGuardable } from "./guardado";
 
 const SIN_CATEGORIA = "sin-categoria";
-const NOMBRE_BORRADOR = "Producto nuevo";
 const formatoPrecio = { style: "currency", currency: SITIO.moneda, maximumFractionDigits: 0 } as const;
 const mismas = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
 
@@ -89,28 +89,25 @@ export function FormularioDatos({
     cantidadFotos === 0 && "una foto",
     !precio && !precioEnBases && "el precio (sin precio se muestra «Precio a consultar»)",
   ].filter(Boolean) as string[];
-  const listaFaltan = faltan.length > 1 ? `${faltan.slice(0, -1).join(", ")} y ${faltan.at(-1)}` : faltan[0];
+  const listaFaltan = enLista(faltan);
 
   return (
     <Seccion id="datos" titulo="Nombre y precio">
       <Form className="grid gap-4 md:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
         <TextField isRequired value={nombre} onChange={setNombre} maxLength={120} className="md:col-span-2">
           <Label>Nombre</Label>
-          <Input placeholder="Modelo Nº 100, Escarapela con dije de sol…" />
+          <Input placeholder="Por ejemplo: Escarapela con dije de sol" />
           {/* El slug lo arma el servidor con el nombre: ver claude/web/dashboard.md#slugs */}
-          <Description>
-            {producto.slug.startsWith("borrador-")
-              ? "Es el que ve la gente en la tienda."
-              : `Dirección en la tienda: ${SITIO.url.replace(/^https?:\/\//, "")}/p/${producto.slug}${producto.publicado ? "" : " (sigue al nombre hasta que lo publiques)"}`}
-          </Description>
+          <Description>Es el que ve la gente en la tienda.</Description>
         </TextField>
 
-        <NumberField value={precio} onChange={(v) => setPrecio(v ?? 0)} minValue={0} formatOptions={formatoPrecio}>
+        {/* En 0 se ve vacío: en el celular, escribir al lado de un "$ 0" daba "$ 05000". */}
+        <NumberField value={precio || Number.NaN} onChange={(v) => setPrecio(v || 0)} minValue={0} formatOptions={formatoPrecio}>
           <Label>Precio</Label>
           <NumberField.Group>
-            <NumberField.Input />
+            <NumberField.Input placeholder="Por ejemplo: 5000" />
           </NumberField.Group>
-          <Description>Si tiene varias bases, cada una puede tener su precio (abajo).</Description>
+          <Description>En pesos, sin centavos. Si lo dejás vacío dice «Precio a consultar» y no se puede agregar al carrito.</Description>
         </NumberField>
 
         {/* Precio tachado: es una oferta, va con las promociones (SITIO.ventasAvanzadas). */}
@@ -165,7 +162,7 @@ export function FormularioDatos({
           <Disclosure.Heading>
             <Disclosure.Trigger className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium">
               <span>
-                Características <span className="font-normal text-muted">(opcional): fecha patria, dije, colores</span>
+                Dije, colores, fecha patria… <span className="font-normal text-muted">(opcional: ayudan a encontrarlo)</span>
               </span>
               <Disclosure.Indicator />
             </Disclosure.Trigger>
@@ -186,7 +183,7 @@ export function FormularioDatos({
               <Label className="font-medium">Mostrar en la tienda</Label>
             </Switch.Content>
           </Switch>
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             {publicado ? "La gente lo ve en el catálogo." : "Oculto: sólo lo ves vos acá."}
             {listaFaltan && (publicado ? ` Le falta ${listaFaltan}.` : ` Antes de mostrarlo, falta ${listaFaltan}.`)}
           </p>

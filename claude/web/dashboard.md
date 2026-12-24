@@ -2,6 +2,11 @@
 
 [← Índice web](INDICE.md)
 
+**Lo usa una persona que no es técnica, desde el celular.** Cada pantalla dice para qué
+sirve, cada botón dice qué hace con palabras de todos los días (nada de "valor",
+"variante", "slug", "banner", "CSV") y todo se prueba a 360 px de ancho. Lo que casi nunca
+se toca va plegado en "Más opciones".
+
 Panel en `web/app/admin/`. `login/` queda afuera del grupo `(panel)/`, que tiene el
 layout con barra, navegación y guardia.
 
@@ -26,17 +31,23 @@ layout con barra, navegación y guardia.
 
 ## Inicio
 
-`app/admin/(panel)/page.tsx`, pensado para el celular de la dueña: saludo con el
-`staff.nombre` (el que crea `crear-admin.mjs` es la parte del email antes de la @;
-se cambia en Usuarios), **accesos rápidos** (Cargar fotos, Nuevo producto, Cargar un
-gasto → `/admin/finanzas#cargar`, Ver la tienda; 2×2 en el celular, en fila en la
-computadora), tres cifras (pedidos pendientes, ingresos del mes de `finanzas_por_mes`,
-productos en la tienda; en el celular en una fila, sin el detalle), **pedidos para
-atender** (pendientes y confirmados, con el mismo `ListaPedidos` y su selector de
-estado) y **para completar** (los borradores con su foto). "Refrescar tienda" va abajo.
+`app/admin/(panel)/page.tsx`: saludo con el `staff.nombre` (no si es la parte del email
+antes de la @, que es lo que pone `crear-admin.mjs`), **cuatro accesos grandes que dicen
+para qué sirven** (`Acceso` + `CLASE_ACCESO`: Agregar un producto, Subir varias fotos
+juntas, Anotar un gasto o una venta → `/admin/finanzas#cargar`, Ver mi tienda), tres cifras
+(pedidos sin responder, vendiste este mes, productos en la tienda), **pedidos para
+atender** (con el mismo `ListaPedidos` y su selector de estado), **productos ocultos** con
+lo que le falta a cada uno (`queLeFalta` en `lib/admin/completar.ts`) y el link a la ayuda.
 
 **El panel usa `max-w-[1800px]`** como la tienda: con `max-w-7xl` quedaba media
 pantalla vacía en un monitor ancho.
+
+## Ayuda
+
+**Los textos de "¿Cómo funciona?" viven en un solo lugar, `lib/admin/ayuda.ts`** (`AYUDA`):
+los muestra cada pantalla con `EncabezadoPagina tema="…"` (título, para qué sirve, botones
+y los pasos plegados) o `ComoFunciona` suelto, y `/admin/ayuda` los junta todos. **Nombran
+los botones entre «»: si cambia un botón, cambia ahí.**
 
 ## Páginas del panel
 
@@ -92,7 +103,7 @@ Referencia: `refrescarTienda` y `components/admin/boton-refrescar.tsx`
 
 ## Refrescar tienda
 
-Botón en el inicio del panel: `updateTag` sobre todos los tags del catálogo y sobre
+Botón "Actualizar la tienda" en Ajustes: `updateTag` sobre todos los tags del catálogo y sobre
 `producto:{slug}` de cada producto. Existe porque **los cambios hechos por fuera del
 panel (SQL, scripts) no invalidan nada** (ver
 [cache-y-revalidacion](cache-y-revalidacion.md#cambios-hechos-fuera-de-la-app)).
@@ -115,21 +126,21 @@ las acciones (`acciones.ts`). Componentes en `components/admin/productos/`.
 
 - **El listado es una grilla de tarjetas** (`lista-productos.tsx`), no `Table`: foto
   9:16 (o "Sin foto"), nombre, categoría, precio y el switch "Mostrar en la tienda" (los
-  ocultos con borde punteado y la marca "Oculto"). **El precio es el que ve la gente**: el
+  ocultos con borde punteado y la marca "Oculto"; sin nombre o sin precio, lo dice). **El precio es el que ve la gente**: el
   más bajo de las bases activas (vacío = el del producto). Si no, un producto en 0 con
   bases con precio salía "Sin precio". Toda la tarjeta abre el producto (link estirado) y el switch va por
   encima. En el celular la tabla no entraba; en la computadora dejaba vacío.
   `POR_PAGINA = 48`: parejo en 2, 3, 4, 6 u 8 columnas.
-- **"Cargar fotos"** (`carga-rapida.tsx`): varias fotos → un borrador por foto,
+- **"Subir varias fotos"** (`carga-rapida.tsx`): varias fotos → un borrador por foto,
   con la foto como principal. Las que no son 9:16 se recortan al centro sin preguntar
   (`recorteCentrado`); para elegir el recorte, subir desde la ficha.
 - **Ficha corta, fotos primero**: en la computadora las fotos a la izquierda (quietas al
   bajar) y lo demás a la derecha; en el celular, una columna (`grid-cols-1`: sin eso la
-  tabla de bases estira la grilla y la página se desborda). Fotos ("Foto con la
-  plantilla" dorado y ancho mientras no hay ninguna, abajo la subida de una foto ya lista;
+  tabla de bases estira la grilla y la página se desborda). Fotos ("Foto con
+  fondo de El Precioso" dorado y ancho mientras no hay ninguna, abajo la subida de una foto ya lista;
   sin campo de texto alternativo: se guarda el nombre) → Nombre y precio (categoría,
   características plegadas, "Mostrar en la tienda" con lo que le falta: nombre, foto,
-  precio) → Bases (opcional) → Descripción (plegada). Producto nuevo: guía de 3 pasos
+  precio) → "Cómo se prende" (las bases, opcional) → Descripción (plegada). Producto nuevo: guía de 3 pasos
   arriba. Las características (`campos-caracteristicas.tsx`) van con los datos:
   `guardarDatos` y después `guardarEtiquetas` sólo si cambiaron.
 - **Grupos con hasta 20 valores se eligen tocando botones** (`SelectorEtiquetas`,
@@ -141,7 +152,9 @@ las acciones (`acciones.ts`). Componentes en `components/admin/productos/`.
   El precio vacío de cada base muestra el de arriba **mientras se escribe**
   (`usePrecioEnVivo`). Precio anterior sólo con `SITIO.ventasAvanzadas`; "Destacado" ya no se edita
   (la home muestra los más nuevos) y `guardarDatos` conserva el valor que tenía.
-- **"Nuevo producto" crea el borrador y abre su edición** (`crearBorrador`): slug
+- **"Agregar producto" abre un borrador** (`abrirBorrador`): **reusa el último que quedó
+  sin tocar** (mismo nombre, sin precio ni fotos) antes de crear otro; entrar y salir
+  llenaba el listado de "Producto nuevo". Slug
   `borrador-xxxxxxxx`, oculto, con su variante única (la crea el trigger). El slug real
   lo pone `guardarDatos` con el nombre (ver [slugs](#slugs)).
 - Ver [guardado único](#guardado-único): un solo botón para datos, bases y descripción.
@@ -150,15 +163,16 @@ las acciones (`acciones.ts`). Componentes en `components/admin/productos/`.
   `remera-e2-e` (separa número de letra). Si se cambia uno, cambiar el otro.
 - `guardarEtiquetas` **agrega antes de quitar**: si algo falla a mitad, sobra una
   etiqueta en vez de faltar la marca.
+- **Precio en 0 se ve vacío** en el campo: en el celular, escribir al lado de un "$ 0" daba
+  "$ 05000".
 - Listado: la búsqueda por nombre (y por SKU, aunque el panel ya no lo muestre) se filtra
   en el servidor de Next sobre hasta 1000 productos. Con catálogos más grandes, pasar a
   un RPC.
 - **El panel no habla de stock**: El Precioso hace todo a pedido. Sin columna ni filtro
-  "Sin stock" en el listado, sin tarjeta "Sin stock" en el inicio (ahora cuenta
-  borradores) y sin switch "Hecho a pedido" en Datos: `guardarDatos` conserva el
+  "Sin stock" en el listado, sin tarjeta "Sin stock" en el inicio y sin switch "Hecho a pedido" en Datos: `guardarDatos` conserva el
   `a_pedido` que ya tiene el producto (default `true`). Ver
   [supabase](../supabase/variantes-y-stock.md#productos-a-pedido).
-- Reordenar imágenes con flechas y "Hacer principal", no drag and drop: funciona con
+- Reordenar imágenes con flechas y "Usar como principal", no drag and drop: funciona con
   teclado y en touch sin otra dependencia.
 
 ### Guardado único
@@ -168,7 +182,8 @@ Antes había cuatro botones y la dueña tenía que acordarse de tocar cada uno.
 
 | Pieza | Regla |
 |---|---|
-| `ProveedorGuardado` | Envuelve la edición. Guarda en orden (datos 1 → bases 2 → descripción 3) **sólo las secciones con cambios** y frena en la primera que falla (cada una ya mostró su error). Después, un `toast` y `router.refresh()`. Con cambios pendientes, `beforeunload` pide confirmar al salir |
+| `ProveedorGuardado` | Envuelve la edición. Guarda en orden (datos 1 → bases 2 → descripción 3) **sólo las secciones con cambios** y frena en la primera que falla (cada una ya mostró su error). Después, un `toast` y `router.refresh()`. Descartar remonta las secciones (`key`): Next deja la página anterior montada y oculta con su estado, y al volver al producto seguirían los cambios |
+| `AvisoSalida` | Con cambios pendientes pregunta "Guardar y salir / Salir sin guardar / Seguir acá" al tocar un link (click en captura sobre `window`, antes que el `onClick` de `next/link`) y con **el "atrás" del celular**: no se puede cancelar, así que al ensuciarse suma al historial una entrada igual (con el mismo `history.state`, que es del router de Next: sin él recarga la página). Cerrar la pestaña va con `beforeunload` |
 | `useSeccionGuardable(id, orden, sucio, guardar)` | Cada sección se registra y avisa si está sucia; devuelve `true` si hay proveedor y entonces **esconde su botón propio**. Sin proveedor (otras pantallas que reusan el editor de descripción o de variantes) sigue el botón de siempre |
 | "Sucio" | **Contra las props, no contra el primer render**: después del refresh las props traen lo guardado y la sección queda limpia aunque no se remonte. Descripción: contra el JSON que da TipTap al crearse (su normalización no cuenta como cambio). Bases: huella ordenada de combinación, precio, activa (y stock si no es a pedido) |
 | Valor del contexto | **`useMemo`, estable**. Si cambia en cada render, los efectos de las secciones se re-ejecutan (marcar → render → valor nuevo → marcar…) y la página entra en un bucle (*Maximum update depth*). Ya pasó. Por lo mismo, el precio en vivo va en **otro** contexto |
@@ -181,13 +196,16 @@ Antes había cuatro botones y la dueña tenía que acordarse de tocar cada uno.
 | El build falla en `/admin/productos/[id]`: *usePathname() … outside of Suspense* | La navegación lateral (client) lee la ruta, y en una ruta dinámica eso es dato de URL | `usePathname`/`useSearchParams` dentro de un `Suspense` con fallback; ver `navegacion-admin.tsx` |
 | Guardar una descripción con tabla o título: "contenido no soportado" | ProseMirror crea `attrs` con `Object.create(null)`; React los manda al action como referencias opacas | El JSON del editor viaja como **string** (`JSON.stringify`) y se parsea en el action. Ver [descripcion-rica](descripcion-rica.md#guardado) |
 | El switch "Mostrar en la tienda" del listado no hacía nada al tocarlo | `Switch.Control` fuera de `Switch.Content`: se dibuja sin input | Anatomía de 3.2 en [heroui](heroui.md#cómo-es-la-v3) |
+| Los filtros de Productos y de Pedidos no filtraban nada: "Entregados" mostraba los pendientes | La página (servidor) hacía `estado in FILTROS` con un `FILTROS` exportado desde un archivo `"use client"`: en el servidor eso es una referencia opaca y da siempre `false` | Constantes compartidas entre servidor y cliente en `lib/admin/` (`filtros.ts`), nunca en un archivo `"use client"` |
+| Una pantalla se desborda a lo ancho en el celular | `grid` sin columnas en la base (`grid lg:grid-cols-…`): la columna crece hasta el contenido más ancho (una tabla, aunque esté plegada) | Siempre `grid-cols-1` en la base |
 | Campos dentro de una `Table` de HeroUI no aceptan flechas ni espacio | `Table` es un grid de React Aria que captura el teclado | Filas editables (variantes) en una grilla de `div`, no en `Table` |
 
 ## Pedidos
 
-`app/admin/(panel)/pedidos/`: listado (por defecto "activos" = pendientes y confirmados;
-búsqueda por número exacto o por nombre) y detalle con los ítems guardados (snapshot) y
-los botones de estado de `components/admin/pedidos/acciones-pedido.tsx`.
+`app/admin/(panel)/pedidos/`: listado (por defecto "Para atender" = pendientes y
+confirmados; búsqueda por número exacto o por nombre) y detalle, que arranca con **qué hay
+que hacer ahora** (`QUE_SIGUE` en `estado.tsx`) y sus botones (`acciones-pedido.tsx`), y
+sigue con los ítems guardados (snapshot).
 
 - **El listado es una lista, no `Table`** (`lista-pedidos.tsx`): **toda la fila abre el
   detalle** (el link del número se estira con `after:absolute after:inset-0`) y el
@@ -228,7 +246,7 @@ una remera pide talle, color y material; un monitor, refresco, panel y resoluci�
   `useGruposPermitidos()`.
 - Los grupos permitidos son los sueltos de la categoría, **los de sus plantillas** y lo
   mismo de su categoría principal (`gruposPorCategoria` en `obtenerCatalogosAdmin`).
-- **Plantillas** (sección al pie de Etiquetas, `components/admin/etiquetas/plantillas.tsx`):
+- **Plantillas** (plegadas al pie de "Bases, dijes y colores", `components/admin/etiquetas/plantillas.tsx`):
   un conjunto con nombre ("Notebook") de grupos que se asigna a varias categorías de una
   vez, desde la plantilla o desde el modal de la categoría. Es un vínculo, no una copia:
   sumarle un grupo lo suma en todas sus categorías. Se guarda con `guardar_plantilla`
@@ -241,7 +259,9 @@ una remera pide talle, color y material; un monitor, refresco, panel y resoluci�
 - Se configura desde los dos lados: en el modal de cada categoría (características y
   opciones con stock; las heredadas se ven tildadas y bloqueadas) y en cada grupo de
   etiquetas ("En qué categorías se usa"). **Un grupo nuevo sin categorías no aparece al
-  cargar productos de categorías configuradas.**
+  cargar productos de categorías configuradas**: por eso el alta ya viene con todas ésas
+  tildadas (`conElegidas` en `categoriasParaGrupos`). Las que no tienen ninguna no se
+  tildan: con una sola elegida dejarían de mostrar las demás.
 - No afecta la tienda: los filtros salen de los productos, no de esta configuración.
 
 ## Slugs
@@ -249,7 +269,7 @@ una remera pide talle, color y material; un monitor, refresco, panel y resoluci�
 **El admin nunca escribe un slug ni lo ve como campo.** El panel es para el dueño de la
 tienda, no para un desarrollador: lo arma el servidor con `slugUnico()`
 (`lib/admin/slug-unico.ts`): `slugify(nombre)` y, si otra fila de la tabla lo usa,
-`-2`, `-3`… El formulario sólo muestra la dirección resultante como texto.
+`-2`, `-3`… Tampoco se muestra la dirección.
 
 | Entidad | Cuándo se arma | Después |
 |---|---|---|
@@ -264,11 +284,19 @@ publicada, es un caso para redirecciones, no para el admin.
 ## Secciones
 
 `components/admin/navegacion-admin.tsx`: **menú corto para la dueña** (Inicio · Productos
-· Pedidos · Finanzas · Ajustes). Categorías, etiquetas, banners y usuarios cuelgan de
-`/admin/ajustes` (una página de tarjetas); `tambien` marca "Ajustes" como activa en esas
-rutas. Promociones, combos y cupones aparecen sólo con `SITIO.ventasAvanzadas` (en la
-tienda, además, `/combos`, `/ofertas` y `/combo/…` dan 404 y salen del sitemap). Una
-sección nueva puede entrar con `listo: false` (deshabilitada, chip "Pronto"). La lista que lee `usePathname` va en `Suspense` (ver la tabla de arriba).
+· Pedidos · Ventas y gastos · Ajustes). **En el celular es una barra fija abajo**
+(`BarraInferior`), no un menú escondido detrás de un ícono; en la edición de un producto
+no va, porque ese lugar es de "Guardar cambios". En la computadora, `NavegacionLateral`,
+que suma Ayuda. Pedidos lleva el contador de los que están sin responder.
+
+De `/admin/ajustes` cuelgan categorías, "Bases, dijes y colores" (etiquetas), "Carteles"
+(banners), ayuda, contraseña, "Personas con acceso" (usuarios), actualizar la tienda y
+**Salir** (en el celular no está arriba: al lado de "Ver tienda" se tocaba sin querer).
+`tambien` marca "Ajustes" como activa en esas rutas. **Los nombres en pantalla no son los
+de las rutas ni los de la base**: para la dueña un grupo de etiquetas es una "lista", un
+valor una "opción" y un banner un "cartel". Promociones, combos y cupones aparecen sólo con
+`SITIO.ventasAvanzadas` (en la tienda, además, `/combos`, `/ofertas` y `/combo/…` dan 404 y
+salen del sitemap). La lista que lee `usePathname` va en `Suspense` (ver la tabla de arriba).
 
 | Sección | Nota |
 |---|---|

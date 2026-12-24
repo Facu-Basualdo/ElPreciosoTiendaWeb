@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { adminParaAccion, fallo, ok, type Resultado } from "@/lib/admin/accion";
+import { NOMBRE_BORRADOR } from "@/lib/admin/completar";
 import { slugUnico } from "@/lib/admin/slug-unico";
 import { procesarDescripcion } from "@/lib/admin/descripcion";
 import { TAGS } from "@/lib/catalogo/tags";
@@ -31,11 +32,37 @@ export async function crearBorrador(): Promise<Resultado<{ id: string }>> {
   const sufijo = crypto.randomUUID().slice(0, 8);
   const { data, error: e } = await supabase
     .from("productos")
-    .insert({ nombre: "Producto nuevo", slug: `borrador-${sufijo}`, publicado: false })
+    .insert({ nombre: NOMBRE_BORRADOR, slug: `borrador-${sufijo}`, publicado: false })
     .select("id")
     .single();
   if (e) return fallo("No se pudo crear el producto.");
   return ok({ id: data.id });
+}
+
+/**
+ * Para "Agregar producto": si quedó uno sin tocar (se abrió y se salió sin cargar nada),
+ * vuelve a ese en vez de crear otro. Sin esto, cada toque del botón dejaba un "Producto
+ * nuevo" vacío en el listado.
+ */
+export async function abrirBorrador(): Promise<Resultado<{ id: string }>> {
+  const { supabase, error } = await adminParaAccion();
+  if (!supabase) return fallo(error);
+
+  const { data } = await supabase
+    .from("productos")
+    .select("id, imagenes:producto_imagenes(id), etiquetas:producto_etiquetas(etiqueta_id), variantes:producto_variantes(precio, etiquetas:variante_etiquetas(etiqueta_id))")
+    .eq("publicado", false)
+    .eq("nombre", NOMBRE_BORRADOR)
+    .like("slug", "borrador-%")
+    .eq("precio", 0)
+    .is("categoria_id", null)
+    .is("descripcion", null)
+    .order("creado_en", { ascending: false })
+    .limit(50);
+  const sinTocar = data?.find(
+    (p) => !p.imagenes.length && !p.etiquetas.length && p.variantes.every((v) => v.precio === null && !v.etiquetas.length),
+  );
+  return sinTocar ? ok({ id: sinTocar.id }) : crearBorrador();
 }
 
 export async function borrarProducto(id: string): Promise<Resultado> {

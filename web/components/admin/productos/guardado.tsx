@@ -3,7 +3,8 @@
 import { CircleCheck } from "@gravity-ui/icons";
 import { Button, toast } from "@heroui/react";
 import { useRouter } from "next/navigation";
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createContext, Fragment, use, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { AvisoSalida } from "./aviso-salida";
 
 // Un solo "Guardar" para toda la edición de un producto. Cada sección (datos, bases,
 // descripción) sigue con su propia Server Action, pero no tiene botón: se registra acá
@@ -54,29 +55,27 @@ export function ProveedorGuardado({ children }: { children: React.ReactNode }) {
   // (marcar → render → valor nuevo → marcar…) y la página entra en un bucle.
   const valor = useMemo(() => ({ registrar, marcar }), [registrar, marcar]);
 
-  // Cerrar la pestaña o recargar con cambios sin guardar: el navegador pregunta.
   const hayCambios = sucias.size > 0;
-  useEffect(() => {
-    if (!hayCambios) return;
-    const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", avisar);
-    return () => window.removeEventListener("beforeunload", avisar);
-  }, [hayCambios]);
+  // Next deja montada (oculta) la página de la que se sale, con su estado: para descartar
+  // hay que remontar las secciones, o al volver al producto seguirían los cambios.
+  const [version, setVersion] = useState(0);
 
-  function guardarTodo() {
-    iniciar(async () => {
-      const pendientes = [...secciones.current.entries()]
-        .filter(([id]) => sucias.has(id))
-        .sort(([, a], [, b]) => a.orden - b.orden);
-      for (const [, s] of pendientes) if (!(await s.guardar())) return;
-      toast("Cambios guardados");
-      router.refresh();
-    });
+  async function guardarTodo(): Promise<boolean> {
+    const pendientes = [...secciones.current.entries()]
+      .filter(([id]) => sucias.has(id))
+      .sort(([, a], [, b]) => a.orden - b.orden);
+    for (const [, s] of pendientes) if (!(await s.guardar())) return false;
+    toast.success("Listo, quedó guardado");
+    router.refresh();
+    return true;
   }
 
   return (
     <Guardado value={valor}>
-      <PrecioEnVivo value={precioEnVivo}>{children}</PrecioEnVivo>
+      <PrecioEnVivo value={precioEnVivo}>
+        <Fragment key={version}>{children}</Fragment>
+      </PrecioEnVivo>
+      <AvisoSalida hayCambios={hayCambios} guardar={guardarTodo} descartar={() => setVersion((v) => v + 1)} />
       {/* Fija abajo: en el celular el botón queda siempre a mano del pulgar. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <div className="mx-auto flex max-w-[1800px] items-center justify-end gap-3 px-4 py-3 sm:px-6">
@@ -93,7 +92,7 @@ export function ProveedorGuardado({ children }: { children: React.ReactNode }) {
               </>
             )}
           </p>
-          <Button isPending={pendiente} isDisabled={!hayCambios} onPress={guardarTodo}>
+          <Button isPending={pendiente} isDisabled={!hayCambios} onPress={() => iniciar(async () => void (await guardarTodo()))}>
             Guardar cambios
           </Button>
         </div>

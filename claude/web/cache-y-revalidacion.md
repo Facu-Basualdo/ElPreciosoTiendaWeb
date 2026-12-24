@@ -65,7 +65,7 @@ borrados). Aplica igual a la importación de fotos del plan.
 - En local, **la caché de `'use cache'` sobrevive entre builds** en `web/.next/cache`:
   después de tocar datos por fuera, `rm -rf web/.next` antes de `next build`.
 - En producción hace falta una invalidación explícita. Pendiente para el dashboard: una
-  acción "Refrescar tienda" que llame `updateTag` sobre todos los tags de `TAGS`.
+  acción "Actualizar la tienda" (`refrescarTienda`) que llame `updateTag` sobre todos los tags de `TAGS`.
 
 ## Banners y ventanas de fecha
 

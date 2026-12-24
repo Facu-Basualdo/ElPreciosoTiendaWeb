@@ -17,6 +17,7 @@ import { useMemo, useState, useTransition } from "react";
 import { guardarVariantes, type FilaVariante } from "@/app/admin/(panel)/productos/acciones";
 import type { EtiquetaAdmin, GrupoAdmin, VarianteAdmin } from "@/lib/admin/productos";
 import { SITIO } from "@/lib/sitio";
+import { ComoFunciona } from "../como-funciona";
 import { Seccion } from "../seccion";
 import { AvisoCategoria, useGruposPermitidos } from "./categoria-producto";
 import { usePrecioEnVivo, useSeccionGuardable } from "./guardado";
@@ -164,10 +165,10 @@ export function EditorVariantes({
   return (
     <Seccion
       id="variantes"
-      titulo={aPedido ? "Bases (opcional)" : "Variantes y stock"}
+      titulo={aPedido ? "Cómo se prende (opcional)" : "Variantes y stock"}
       descripcion={
         aPedido
-          ? "Si se ofrece con distintas bases (gancho, alfiler…), elegilas. Cada una puede tener su precio; vacío = el precio de arriba."
+          ? "Tocá las bases que ofrecés para este modelo: el cliente elige una. Si alguna cuesta distinto, escribile su precio; si no, vale el de arriba."
           : "Sin grupos, el producto tiene una variante única. Elegí talles, colores… y se genera una fila por combinación."
       }
       acciones={
@@ -299,7 +300,7 @@ export function EditorVariantes({
                         </NumberField.Group>
                       </NumberField>
                     )}
-                    <Switch aria-label={`${nombre} activa`} size="sm" isSelected={v.activa} onChange={(activa) => fijar(ids, { activa })}>
+                    <Switch aria-label={aPedido ? `Se ofrece: ${nombre}` : `${nombre} activa`} isSelected={v.activa} onChange={(activa) => fijar(ids, { activa })}>
                       <Switch.Content>
                         <Switch.Control>
                           <Switch.Thumb />
@@ -313,6 +314,7 @@ export function EditorVariantes({
           </div>
         </>
       )}
+      {aPedido && <ComoFunciona tema="bases" titulo="¿Qué son las bases?" />}
 
       <AlertDialog.Backdrop isOpen={!!confirmar} onOpenChange={(abierto) => !abierto && setConfirmar(null)}>
         <AlertDialog.Container>

@@ -25,6 +25,12 @@ Relaciones de aspecto, paths y bucket: [imagenes (supabase)](../supabase/imagene
 - `next.config.ts` arma `images.remotePatterns` desde `NEXT_PUBLIC_SUPABASE_URL`
   (`/storage/v1/object/public/**`). Si cambia el proyecto de Supabase, cambia solo;
   sin esto, `next/image` tira *hostname is not configured*.
+- **Una foto rota en la grilla que en la ficha se ve bien es un 504 del optimizador**, no un
+  archivo dañado: Next le da 7 s a Supabase (no configurable), una foto recién subida puede
+  pasarse, y el navegador no reintenta. La ficha pide otro ancho, por eso ahí carga. En
+  local queda en `.next/dev/logs` como *upstream image response timed out*. La tarjeta usa
+  `FotoConReintento` (`components/tienda/foto-con-reintento.tsx`): dos reintentos, y si no
+  hay caso muestra el fondo y no el ícono roto. Es client component por el `onError`.
 - Pocas variantes de `sizes` a propósito: cada combinación distinta consume cupo de
   optimización de Vercel (ver [entorno-y-deploy](../general/entorno-y-deploy.md#vercel)).
 

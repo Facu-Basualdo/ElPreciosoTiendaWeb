@@ -15,8 +15,8 @@ export function BorrarGrupo({ id, nombre }: { id: string; nombre: string }) {
   return (
     <Seccion
       id="borrar"
-      titulo="Borrar grupo"
-      descripcion="Borra el grupo y todos sus valores, y los saca de los productos. Si alguno está en una variante, no se puede."
+      titulo="Borrar la lista"
+      descripcion="Se borra con todas sus opciones y se sacan de los productos. Si es una base que algún producto ofrece, no se puede."
       acciones={
         <Button variant="danger-soft" onPress={() => setAbierto(true)}>
           <TrashBin />
@@ -31,7 +31,7 @@ export function BorrarGrupo({ id, nombre }: { id: string; nombre: string }) {
               <AlertDialog.Icon status="danger" />
               <AlertDialog.Heading>¿Borrar «{nombre}»?</AlertDialog.Heading>
             </AlertDialog.Header>
-            <AlertDialog.Body>Los filtros del catálogo pierden este grupo. No se puede deshacer.</AlertDialog.Body>
+            <AlertDialog.Body>La gente ya no va a poder filtrar por esto en la tienda. No se puede deshacer.</AlertDialog.Body>
             <AlertDialog.Footer>
               <Button variant="ghost" onPress={() => setAbierto(false)}>
                 Cancelar
@@ -43,7 +43,7 @@ export function BorrarGrupo({ id, nombre }: { id: string; nombre: string }) {
                   iniciar(async () => {
                     const r = await borrarGrupo(id);
                     if (!r.ok) return void toast.danger(r.error);
-                    toast("Grupo borrado");
+                    toast("Lista borrada");
                     router.replace("/admin/etiquetas");
                   })
                 }

@@ -2,6 +2,7 @@ import { Skeleton } from "@heroui/react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ArbolCategorias } from "@/components/admin/categorias/arbol-categorias";
+import { EncabezadoPagina } from "@/components/admin/encabezado-pagina";
 import { requerirAdmin } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Categorías" };
@@ -10,13 +11,7 @@ export const metadata: Metadata = { title: "Categorías" };
 export default function PaginaCategorias() {
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Categorías</h1>
-        <p className="text-sm text-muted">
-          Hasta dos niveles. Las principales van en el menú de la tienda; filtrar por una incluye sus subcategorías. Cada
-          categoría elige qué características se cargan en sus productos.
-        </p>
-      </div>
+      <EncabezadoPagina tema="categorias" volver={{ href: "/admin/ajustes", texto: "Ajustes" }} />
       <Suspense fallback={<Skeleton className="h-96 rounded-tarjeta" />}>
         <Listado />
       </Suspense>

@@ -7,6 +7,7 @@ import {
   Checkbox,
   CheckboxGroup,
   Description,
+  Disclosure,
   Form,
   Input,
   Label,
@@ -89,32 +90,17 @@ export function ArbolCategorias({
   ) => (
     <li
       key={c.id}
-      className={`flex flex-wrap items-center gap-3 py-3 pr-4 ${sangria ? "border-l-2 border-border pl-4 ml-8" : "pl-4"}`}
+      className={`flex items-center gap-3 py-3 pr-2 sm:pr-4 ${sangria ? "border-l-2 border-border ml-4 pl-3 sm:ml-8 sm:pl-4" : "pl-4"}`}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="font-medium">{c.nombre}</span>
-        <span className="text-xs text-muted">
-          {c.grupoIds.length || c.plantillaIds.length
-            ? [
-                ...plantillas
-                  .filter((p) => c.plantillaIds.includes(p.id))
-                  .map((p) => `Plantilla «${p.nombre}»`),
-                ...grupos
-                  .filter((g) => c.grupoIds.includes(g.id))
-                  .map((g) => g.nombre),
-              ].join(" · ")
-            : sangria
-              ? "Usa las características de su categoría principal"
-              : "Sin características elegidas"}
+        <span className="text-sm tabular-nums text-muted">
+          {c.productos} {c.productos === 1 ? "producto" : "productos"}
         </span>
       </div>
-      <span className="text-sm tabular-nums text-muted">
-        {c.productos} {c.productos === 1 ? "producto" : "productos"}
-      </span>
       <div className="flex">
         <Button
           isIconOnly
-          size="sm"
           variant="ghost"
           aria-label={`Subir ${c.nombre}`}
           isDisabled={n === 0}
@@ -124,7 +110,6 @@ export function ArbolCategorias({
         </Button>
         <Button
           isIconOnly
-          size="sm"
           variant="ghost"
           aria-label={`Bajar ${c.nombre}`}
           isDisabled={n === hermanas.length - 1}
@@ -134,7 +119,6 @@ export function ArbolCategorias({
         </Button>
         <Button
           isIconOnly
-          size="sm"
           variant="ghost"
           aria-label={`Editar ${c.nombre}`}
           onPress={() => setEditando(c)}
@@ -150,7 +134,7 @@ export function ArbolCategorias({
   return (
     <>
       <div className="flex justify-end">
-        <Button onPress={() => setEditando("nueva")}>
+        <Button onPress={() => setEditando("nueva")} className="w-full sm:w-auto">
           <Plus />
           Nueva categoría
         </Button>
@@ -251,14 +235,28 @@ function EdicionCategoria({
                 onChange={setNombre}
               >
                 <Label>Nombre</Label>
-                <Input placeholder="Remeras" />
+                <Input placeholder="Por ejemplo: Prendedores" />
               </TextField>
+              <Disclosure className="rounded-xl border border-border">
+                <Disclosure.Heading>
+                  <Disclosure.Trigger className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium">
+                    <span>
+                      Más opciones{" "}
+                      <span className="font-normal text-muted">
+                        (no hace falta tocarlas)
+                      </span>
+                    </span>
+                    <Disclosure.Indicator />
+                  </Disclosure.Trigger>
+                </Disclosure.Heading>
+                <Disclosure.Content>
+                  <Disclosure.Body className="flex flex-col gap-4 px-4 pb-4 pt-1">
               <Select
                 value={padre}
                 onChange={(v) => typeof v === "string" && setPadre(v)}
                 isDisabled={tieneHijas}
               >
-                <Label>Dentro de</Label>
+                <Label>Va adentro de otra categoría</Label>
                 <Select.Trigger>
                   <Select.Value />
                   <Select.Indicator />
@@ -267,9 +265,9 @@ function EdicionCategoria({
                   <ListBox>
                     <ListBox.Item
                       id={RAIZ}
-                      textValue="Ninguna (categoría principal)"
+                      textValue="No, es principal"
                     >
-                      Ninguna (categoría principal)
+                      No, es principal
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
                     {raices
@@ -284,8 +282,7 @@ function EdicionCategoria({
                 </Select.Popover>
                 {tieneHijas && (
                   <Description>
-                    Tiene subcategorías: sólo puede ser principal (máximo dos
-                    niveles).
+                    Ya tiene otras adentro, así que no puede ir dentro de otra.
                   </Description>
                 )}
               </Select>
@@ -297,7 +294,7 @@ function EdicionCategoria({
                 >
                   <Label>Plantillas</Label>
                   <Description>
-                    Suman todos sus campos de una vez. Se arman en Etiquetas.
+                    Suman varias listas de una vez. Se arman en «Bases, dijes y colores».
                   </Description>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {plantillas.map((p) => (
@@ -320,10 +317,10 @@ function EdicionCategoria({
                 }
                 className="flex flex-col gap-2"
               >
-                <Label>Características</Label>
+                <Label>Qué se completa en sus productos</Label>
                 <Description>
-                  Se completan una vez por producto (material, tasa de
-                  refresco…). La marca va siempre.
+                  Al cargar un producto de esta categoría aparecen sólo éstas. Si
+                  no elegís ninguna, aparecen todas.
                 </Description>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {grupos
@@ -380,6 +377,9 @@ function EdicionCategoria({
                     ))}
                 </div>
               </CheckboxGroup>
+                  </Disclosure.Body>
+                </Disclosure.Content>
+              </Disclosure>
             </Modal.Body>
             <Modal.Footer>
               <Button variant="ghost" onPress={cerrar}>
@@ -404,7 +404,6 @@ function BorrarCategoria({ categoria: c }: { categoria: CategoriaAdmin }) {
     <>
       <Button
         isIconOnly
-        size="sm"
         variant="ghost"
         aria-label={`Borrar ${c.nombre}`}
         onPress={() => setAbierto(true)}
@@ -420,9 +419,9 @@ function BorrarCategoria({ categoria: c }: { categoria: CategoriaAdmin }) {
             </AlertDialog.Header>
             <AlertDialog.Body>
               {c.productos
-                ? `Sus ${c.productos} productos quedan sin categoría (no se borran).`
+                ? `${c.productos === 1 ? "Su producto no se borra: queda" : `Sus ${c.productos} productos no se borran: quedan`} sin categoría.`
                 : "No tiene productos."}{" "}
-              Si tiene subcategorías, no se puede.
+              Si tiene otras categorías adentro, no se puede.
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button variant="ghost" onPress={() => setAbierto(false)}>

@@ -31,7 +31,7 @@ export function Plantillas({
   return (
     <Seccion
       titulo="Plantillas"
-      descripcion="Un conjunto de características con nombre (por ejemplo «Notebook»: memoria, almacenamiento, pantalla) que se asigna a varias categorías de una vez. Si después le sumás un grupo, aparece en todas."
+      descripcion="Varias listas juntas, con un nombre (por ejemplo «Escarapelas»: base, dije y colores), para usarlas en varias categorías de una vez."
       acciones={
         <Button variant="outline" onPress={() => setEditando("nueva")}>
           <Plus />
@@ -53,7 +53,7 @@ export function Plantillas({
                 </span>
               </div>
               <div className="flex">
-                <Button isIconOnly size="sm" variant="ghost" aria-label={`Editar ${p.nombre}`} onPress={() => setEditando(p)}>
+                <Button isIconOnly variant="ghost" aria-label={`Editar ${p.nombre}`} onPress={() => setEditando(p)}>
                   <Pencil />
                 </Button>
                 <BorrarPlantilla plantilla={p} />
@@ -136,7 +136,7 @@ function EdicionPlantilla({
             <Modal.Body className="flex flex-col gap-5">
               <TextField isRequired autoFocus value={nombre} onChange={setNombre} maxLength={60}>
                 <Label>Nombre</Label>
-                <Input placeholder="Notebook" />
+                <Input placeholder="Por ejemplo: Escarapelas" />
               </TextField>
               <Casillas
                 etiqueta="Características"
@@ -181,7 +181,7 @@ function BorrarPlantilla({ plantilla: p }: { plantilla: PlantillaAdmin }) {
   const [pendiente, iniciar] = useTransition();
   return (
     <>
-      <Button isIconOnly size="sm" variant="ghost" aria-label={`Borrar ${p.nombre}`} onPress={() => setAbierto(true)}>
+      <Button isIconOnly variant="ghost" aria-label={`Borrar ${p.nombre}`} onPress={() => setAbierto(true)}>
         <TrashBin />
       </Button>
       <AlertDialog.Backdrop isOpen={abierto} onOpenChange={setAbierto}>

@@ -2,6 +2,8 @@
 
 [← Índice web](INDICE.md)
 
+En el panel se llaman **"Carteles de la portada"**.
+
 **El id de un banner nuevo lo genera la página, antes de que exista la fila.** Las
 imágenes suben directo del navegador a Storage en `banners/{id}/` (ver
 [imagenes](imagenes.md)) y `imagen_path` es obligatorio, así que no hay un "borrador
@@ -24,7 +26,7 @@ después de leer la sesión y `guardarBanner(id, nuevo: true, …)` inserta con 
   carrusel: alternar negro y blanco por índice sólo sirve si todas las imágenes están
   armadas para eso.
 - **El destino del botón se elige, no se escribe**: `DestinoBanner` ofrece "Todos los
-  productos", ofertas, combos y cada categoría; "Otra página" deja pegar un link. Un
+  productos" y cada categoría (ofertas y combos sólo con `SITIO.ventasAvanzadas`: si no, dan 404); "Otra página" deja pegar un link. Un
   link pegado de la propia tienda (`https://dominio/p/x`) se guarda como ruta (`/p/x`)
   en `guardarBanner`, así sobrevive a un cambio de dominio. Sin destino no hay botón.
 - Fechas por día con `SelectorFecha` (ver [promociones](promociones.md#fechas)). La
@@ -36,8 +38,8 @@ después de leer la sesión y `guardarBanner(id, nuevo: true, …)` inserta con 
 
 ## Listado
 
-`/admin/banners`: miniatura, estado (se ve / programado / vencido / pausado), switch
-"Activo" y flechas de orden (`reordenar_banners`). Toda acción invalida `banners`.
+`/admin/banners`: miniatura, estado (se ve ahora / se va a ver / ya pasó / apagado), switch
+"Mostrar" y flechas de orden (`reordenar_banners`). Toda acción invalida `banners`.
 
 ## Ver también
 

@@ -1,6 +1,7 @@
 import { Picture } from "@gravity-ui/icons";
 import Image from "next/image";
 import NextLink from "next/link";
+import { NOMBRE_BORRADOR } from "@/lib/admin/completar";
 import { formatearPrecio } from "@/lib/formato";
 import { urlPublica } from "@/lib/supabase/storage";
 import { SwitchVisible } from "./switch-visible";
@@ -18,7 +19,7 @@ export type FilaProducto = {
  * Grilla de tarjetas con la foto, no tabla: la dueña reconoce los modelos por la foto, en
  * el celular una tabla no entraba y en la computadora dejaba media pantalla vacía. Toda la
  * tarjeta abre el producto (link estirado con after:inset-0); el switch "Visible" va por
- * encima. Ver claude/web/dashboard.md#productos
+ * encima, con su texto al lado. Ver claude/web/dashboard.md#productos
  */
 export function ListaProductos({ productos }: { productos: FilaProducto[] }) {
   return (
@@ -46,7 +47,7 @@ export function ListaProductos({ productos }: { productos: FilaProducto[] }) {
               </span>
             )}
             {!p.publicado && (
-              <span className="absolute left-2 top-2 rounded-full bg-noche/80 px-2 py-0.5 text-[11px] font-medium text-marfil">Oculto</span>
+              <span className="absolute left-2 top-2 rounded-full bg-noche/85 px-2.5 py-1 text-xs font-medium text-marfil">Oculto</span>
             )}
           </div>
           <div className="flex flex-1 flex-col gap-1 p-3">
@@ -54,15 +55,15 @@ export function ListaProductos({ productos }: { productos: FilaProducto[] }) {
               href={`/admin/productos/${p.id}`}
               className="line-clamp-2 text-sm font-medium leading-snug outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-focus"
             >
-              {p.nombre}
+              {p.nombre === NOMBRE_BORRADOR ? "Sin nombre" : p.nombre}
             </NextLink>
             <span className="truncate text-xs text-muted">{p.categoria ?? "Sin categoría"}</span>
-            <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+            <div className="mt-auto flex flex-col items-start gap-2 pt-2">
               {p.precio > 0 ? (
                 <span className="text-sm font-semibold tabular-nums">{formatearPrecio(p.precio)}</span>
               ) : (
                 // Sin precio la tienda muestra "Precio a consultar" y no deja sumarlo al carrito.
-                <span className="rounded-full bg-dorado/30 px-2 py-0.5 text-xs font-medium">Sin precio</span>
+                <span className="rounded-full bg-dorado/30 px-2 py-0.5 text-xs font-medium">Falta el precio</span>
               )}
               {/* relative + z-10: por encima del link estirado, así tocar el switch no abre el producto. */}
               <div className="relative z-10">

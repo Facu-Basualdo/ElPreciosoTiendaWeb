@@ -5,25 +5,26 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { Suspense } from "react";
 import { ListaBanners } from "@/components/admin/banners/lista-banners";
+import { EncabezadoPagina } from "@/components/admin/encabezado-pagina";
 import { requerirAdmin } from "@/lib/auth";
 import { vigencia } from "@/lib/admin/fechas";
 
-export const metadata: Metadata = { title: "Banners" };
+export const metadata: Metadata = { title: "Carteles de la portada" };
 
 // Shell estático + datos en su propio Suspense. Ver claude/web/dashboard.md#páginas-del-panel
 export default function PaginaBanners() {
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Banners</h1>
-          <p className="text-sm text-muted">El carrusel de la home, en este orden. Cambian solos según sus fechas.</p>
-        </div>
-        <NextLink href="/admin/banners/nuevo" className={buttonVariants()}>
-          <Plus />
-          Nuevo banner
-        </NextLink>
-      </div>
+      <EncabezadoPagina
+        tema="carteles"
+        volver={{ href: "/admin/ajustes", texto: "Ajustes" }}
+        acciones={
+          <NextLink href="/admin/banners/nuevo" className={buttonVariants()}>
+            <Plus />
+            Nuevo cartel
+          </NextLink>
+        }
+      />
       <Suspense fallback={<Skeleton className="h-72 rounded-tarjeta" />}>
         <Listado />
       </Suspense>
@@ -38,11 +39,11 @@ async function Listado() {
     .select("id, titulo, imagen_path, activo, desde, hasta, orden")
     .order("orden")
     .order("creado_en");
-  if (error) return <p className="text-danger">No se pudieron leer los banners.</p>;
+  if (error) return <p className="text-danger">No se pudieron leer los carteles.</p>;
   if (!data.length) {
     return (
       <p className="rounded-tarjeta border border-border bg-surface p-8 text-center text-muted">
-        Sin banners, la home arranca directo con los destacados.
+        No hay ningún cartel, y está bien: la portada se ve igual sin ellos.
       </p>
     );
   }
