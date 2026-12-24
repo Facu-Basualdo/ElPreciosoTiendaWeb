@@ -59,7 +59,7 @@ export function Encabezado() {
           <MenuMovil enlaces={ENLACES} />
           <NextLink href="/" aria-label="Inicio" className="shrink-0">
             {/* text-base en el celular: con la escarapela, a 360 px el encabezado no entraba. */}
-            <Logo className="text-base sm:text-xl" />
+            <Logo rubro="desde-sm" className="text-base sm:text-xl" />
           </NextLink>
 
           <NavPrincipal enlaces={ENLACES} />

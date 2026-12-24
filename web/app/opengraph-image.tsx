@@ -7,7 +7,7 @@ import { SITIO } from "@/lib/sitio";
 // chica, recorta al centro en cuadrado. Con el nombre a todo el ancho quedaba "PRECI SO".
 // Por eso el nombre va en dos líneas, como en la plantilla de las fotos. La fuente que
 // trae next/og no tiene negrita: el grosor sale de WebkitTextStroke (sin bajar fuentes).
-export const alt = `${SITIO.nombre} · Escarapelas y prendedores artesanales`;
+export const alt = SITIO.nombreCompleto;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -46,6 +46,7 @@ export default async function Image() {
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 560, textAlign: "center" }}>
+          <div style={{ display: "flex", fontSize: 34, lineHeight: 1, color: "#3a6f9f", whiteSpace: "nowrap", marginBottom: 24 }}>{SITIO.rubro}</div>
           <div style={{ display: "flex", fontSize: 64, letterSpacing: 4, lineHeight: 1, WebkitTextStroke: "3px #0e1b2c" }}>{primera}</div>
           <div style={{ display: "flex", alignItems: "center", fontSize: 108, letterSpacing: -1, lineHeight: 1, WebkitTextStroke: "5px #0e1b2c" }}>
             {o < 0 ? (

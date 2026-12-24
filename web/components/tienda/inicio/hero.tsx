@@ -3,6 +3,7 @@ import { buttonVariants } from "@heroui/styles";
 import Image from "next/image";
 import NextLink from "next/link";
 import type { FotoPortada } from "@/lib/catalogo/lecturas";
+import { SITIO } from "@/lib/sitio";
 import { urlPublica } from "@/lib/supabase/storage";
 
 // Desfase vertical de cada foto: la del medio sube, las de los costados bajan.
@@ -24,7 +25,7 @@ export function Hero({ fotos }: { fotos: FotoPortada[] }) {
         }`}
       >
         <div className="flex flex-col items-start gap-6">
-          <p className="antetitulo text-celeste-oscuro">Escarapelas y prendedores artesanales</p>
+          <p className="antetitulo text-celeste-oscuro">{SITIO.rubro}</p>
           <h1 className="max-w-3xl font-serif text-5xl leading-[1.05] tracking-tight sm:text-7xl">
             Llevá la patria,
             <br />

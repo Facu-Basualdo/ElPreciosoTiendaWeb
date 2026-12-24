@@ -9,10 +9,18 @@ oscuro ni `next-themes`.
 
 ## Marca: un solo lugar
 
-- `web/lib/sitio.ts` exporta `SITIO`: nombre, descripción, WhatsApp, Instagram, ciudad,
-  horario y el interruptor `ventasAvanzadas`. **El nombre no se escribe literal en ningún
-  otro archivo**: metadata, logo, pie, textos de la home y la imagen para compartir lo
-  leen de ahí.
+- `web/lib/sitio.ts` exporta `SITIO`: nombre, rubro, descripción, WhatsApp, Instagram,
+  ciudad, horario y el interruptor `ventasAvanzadas`. **El nombre no se escribe literal en
+  ningún otro archivo**: metadata, logo, pie, textos de la home y la imagen para compartir
+  lo leen de ahí.
+- **El negocio se llama Prendedores Patrios y Accesorios “EL PRECIOSO”**, y se usa en tres
+  formas. No las mezcles: el completo no entra en todos lados.
+
+  | Campo | Dónde va |
+  |---|---|
+  | `SITIO.nombreCompleto` | Título de la portada (`<title>`), `og:site_name`, última línea del pie, Quiénes somos, texto alternativo de la imagen para compartir |
+  | `SITIO.rubro` ("Prendedores Patrios y Accesorios") | Al lado de algo que ya dice "El Precioso": arriba de la palabra en el logo, antetítulo del hero, imagen para compartir |
+  | `SITIO.nombre` ("El Precioso") | Logo, plantilla de títulos (`Catálogo · El Precioso`: con el completo, Google y la pestaña cortan) y textos corridos, incluidos los mensajes de WhatsApp |
 - **El logo de la marca es una escarapela**: `web/public/marca/logo.svg` (borde celeste
   plisado, "EL PRECIOSO" en curva con la O como huella, "HECHO A MANO", huella blanca al
   centro), fondo transparente. Se redibujó de una imagen hecha con ChatGPT: la geometría
@@ -24,11 +32,13 @@ oscuro ni `next-themes`.
   `role="img"` y `aria-label`: un lector de pantalla dice "El Precioso", no "EL PRECI SO".
   La palabra va en `currentColor` (sobre franjas oscuras alcanza con el color del texto);
   la escarapela trae sus colores. En el encabezado del celular va en `text-base`: más
-  grande no entra a 360 px.
+  grande no entra a 360 px. La prop `rubro` suma "Prendedores Patrios y Accesorios" arriba
+  de la palabra: `"siempre"` en el menú del celular y el pie, `"desde-sm"` en el encabezado
+  (**a 360 px no entra**; ahí lo dice el antetítulo del hero). El panel va sin rubro.
 - `web/app/icon.svg`: la escarapela **sin texto** y con el centro más grande (a 32 px las
   letras no se leen). `app/opengraph-image.tsx`:
-  fondo marfil con manchas celeste y dorada en las esquinas, "EL / PRECIOSO" en dos líneas
-  con la huella y la frase. **Todo lo importante en el cuadrado central de 630×630**:
+  fondo marfil con manchas celeste y dorada en las esquinas, el rubro, "EL / PRECIOSO" en
+  dos líneas con la huella y la frase. **Todo lo importante en el cuadrado central de 630×630**:
   WhatsApp, en la vista chica, recorta al centro en cuadrado (con el nombre a todo el
   ancho se leía "PRECI SO"). **`next/og` no lee WebP ni entiende `inset`, y su única
   fuente no tiene negrita**: el grosor del nombre sale de `WebkitTextStroke`. WhatsApp

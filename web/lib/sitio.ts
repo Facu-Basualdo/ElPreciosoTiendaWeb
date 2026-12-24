@@ -1,8 +1,16 @@
 // Única fuente del nombre y datos de la tienda. No escribas el nombre literal en
 // ningún otro archivo: ver claude/web/tema-y-marca.md
+const NOMBRE = "El Precioso";
+const RUBRO = "Prendedores Patrios y Accesorios";
+
 export const SITIO = {
-  nombre: "El Precioso",
-  descripcion: "Escarapelas y prendedores patrios artesanales, hechos a mano en Resistencia, Chaco.",
+  // La marca corta: logo, títulos de página ("Catálogo · El Precioso") y textos corridos.
+  nombre: NOMBRE,
+  // Lo que va delante de la marca. Solo, cuando el logo ya dice "El Precioso" al lado.
+  rubro: RUBRO,
+  // El nombre completo del negocio: título de la portada, pie, Quiénes somos y al compartir.
+  nombreCompleto: `${RUBRO} “${NOMBRE.toUpperCase()}”`,
+  descripcion: "Prendedores patrios, escarapelas y accesorios artesanales, hechos a mano en Resistencia, Chaco.",
   url: process.env.NEXT_PUBLIC_SITIO_URL ?? "http://localhost:3000",
   // Formato internacional sin "+" ni espacios. La variable permite probar con otro número.
   whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || "5493625190286",

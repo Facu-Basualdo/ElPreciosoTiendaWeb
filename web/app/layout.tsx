@@ -25,10 +25,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO.url),
-  title: { default: `${SITIO.nombre} · Escarapelas y prendedores artesanales`, template: `%s · ${SITIO.nombre}` },
+  title: { default: SITIO.nombreCompleto, template: `%s · ${SITIO.nombre}` },
   description: SITIO.descripcion,
   // La imagen por defecto la arma app/opengraph-image.tsx; las fichas usan la del producto.
-  openGraph: { siteName: SITIO.nombre, locale: "es_AR", type: "website" },
+  openGraph: { siteName: SITIO.nombreCompleto, locale: "es_AR", type: "website" },
 };
 
 export const viewport: Viewport = { themeColor: "#f7f5f0" };

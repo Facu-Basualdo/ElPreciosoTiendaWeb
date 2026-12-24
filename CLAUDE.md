@@ -1,7 +1,7 @@
 # El Precioso — tienda web
 
-Tienda online de **El Precioso** (escarapelas y prendedores patrios artesanales,
-Resistencia, Chaco). Sólo la tienda web: nació de CatalogoTienda, que fue la base y ya
+Tienda online de **Prendedores Patrios y Accesorios “EL PRECIOSO”** (El Precioso, a secas,
+en textos y títulos; escarapelas y prendedores artesanales, Resistencia, Chaco). Sólo la tienda web: nació de CatalogoTienda, que fue la base y ya
 no se sincroniza. Los productos se filtran por **etiquetas agrupadas** (`Fecha patria:
 25 de Mayo`, `Dije: Sol`), la **base** (cómo se prende) es la variante con su propio
 precio, tienen varias imágenes y una descripción rica. Se compra con un carrito que

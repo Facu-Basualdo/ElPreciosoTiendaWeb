@@ -23,7 +23,7 @@ export function MenuMovil({ enlaces }: { enlaces: { href: string; texto: string 
             <Drawer.CloseTrigger />
             <Drawer.Header>
               <Drawer.Heading>
-                <Logo />
+                <Logo rubro="siempre" />
               </Drawer.Heading>
             </Drawer.Header>
             <Drawer.Body>

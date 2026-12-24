@@ -8,7 +8,7 @@ export function Pie() {
     <footer className="mt-20 bg-encabezado text-encabezado-foreground">
       <div className="contenedor grid gap-10 py-14 sm:grid-cols-[1.4fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
-          <Logo className="text-2xl" />
+          <Logo rubro="siempre" className="text-2xl" />
           <p className="max-w-sm text-sm text-white/65">{SITIO.descripcion}</p>
         </div>
         <div className="flex flex-col gap-2 text-sm">
@@ -36,7 +36,7 @@ export function Pie() {
       </div>
       <div className="border-t border-white/10">
         <p className="contenedor py-5 text-xs text-white/50">
-          {SITIO.nombre} · Hecho a mano en {SITIO.ciudad}, Argentina
+          {SITIO.nombreCompleto} · Hecho a mano en {SITIO.ciudad}, Argentina
         </p>
       </div>
     </footer>

@@ -6,7 +6,7 @@ import { SITIO } from "@/lib/sitio";
 
 export const metadata: Metadata = {
   title: "Quiénes somos",
-  description: `${SITIO.nombre}: escarapelas y prendedores patrios hechos a mano en ${SITIO.ciudad}. Personalizá el tuyo.`,
+  description: `${SITIO.nombreCompleto}: piezas hechas a mano en ${SITIO.ciudad}. Personalizá la tuya.`,
   alternates: { canonical: "/nosotros" },
 };
 
@@ -22,7 +22,7 @@ export default async function Nosotros() {
     <div className="flex flex-col gap-16 pb-4 sm:gap-24">
       <div>
         <header className="contenedor flex flex-col items-center gap-3 pt-12 text-center sm:pt-16">
-          <p className="antetitulo text-celeste-oscuro">{SITIO.nombre}</p>
+          <p className="antetitulo text-celeste-oscuro">{SITIO.nombreCompleto}</p>
           <h1 className="font-serif text-5xl tracking-tight sm:text-6xl">Quiénes somos</h1>
         </header>
         <Problema />
