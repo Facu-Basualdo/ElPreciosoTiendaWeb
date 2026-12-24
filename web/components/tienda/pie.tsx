@@ -1,5 +1,6 @@
 import NextLink from "next/link";
 import { Logo } from "@/components/logo";
+import { ENLACE_INSTAGRAM } from "@/lib/instagram";
 import { SITIO } from "@/lib/sitio";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 
@@ -15,6 +16,9 @@ export function Pie() {
           <p className="antetitulo text-dorado">Contacto</p>
           <a href={enlaceWhatsapp()} target="_blank" rel="noopener" className="hover:text-dorado">
             WhatsApp
+          </a>
+          <a href={ENLACE_INSTAGRAM} target="_blank" rel="noopener" className="hover:text-dorado">
+            Instagram @{SITIO.instagram}
           </a>
           <p className="text-white/65">{SITIO.horario}</p>
         </div>

@@ -5,6 +5,7 @@ import { Button, Drawer } from "@heroui/react";
 import NextLink from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/logo";
+import { ENLACE_INSTAGRAM } from "@/lib/instagram";
 import { SITIO } from "@/lib/sitio";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 
@@ -37,6 +38,9 @@ export function MenuMovil({ enlaces }: { enlaces: { href: string; texto: string 
               <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-sm text-muted">
                 <a href={enlaceWhatsapp()} target="_blank" rel="noopener" className="font-medium text-foreground">
                   Escribinos por WhatsApp
+                </a>
+                <a href={ENLACE_INSTAGRAM} target="_blank" rel="noopener" className="font-medium text-foreground">
+                  Instagram @{SITIO.instagram}
                 </a>
                 <p>{SITIO.horario}</p>
               </div>

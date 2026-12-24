@@ -77,7 +77,7 @@ producto también. El panel de admin sigue en Inter.
 
 ## Reglas
 
-- **La tienda no enlaza a Instagram** (ni Contacto, ni pie, ni menú): se sacó a pedido. `SITIO.instagram` queda cargado pero sin usar.
+- **Instagram va en tres lugares**: menú del celular, pie y Contacto (botón `outline`: el dorado es el de WhatsApp). Siempre con `ENLACE_INSTAGRAM` (`lib/instagram.ts`), que sale de `SITIO.instagram`. En el encabezado no va: el pedido se hace por WhatsApp.
 
 - **Un botón dorado por vista**: "Agregar" en la tarjeta, "Ver catálogo" en el hero,
   "Enviar pedido" en el carrito. Lo demás `outline`, `ghost` o `secondary`.
@@ -114,7 +114,7 @@ nosotros, trabajos y contacto. Lo que vende está en la portada.
 | Trabajos (nosotros) | Fotos de los últimos publicados, **sin repetir las del hero** (`obtenerRecientes(12)` menos los slugs de la portada; `components/tienda/inicio/mas-secciones.tsx`), link a cada ficha y al catálogo. Sin productos con foto, no aparece |
 | Personalizá · Cómo comprar (portada) | Fijos. Las **bases** de "Personalizá" salen del grupo `base` (`obtenerValoresGrupo`) |
 | Preguntas frecuentes (portada) | `Disclosure` por pregunta. **Sólo lo que la tienda ya sabe**: no nombra medios de pago ni plazos (la demora usa `SITIO.demoraDias` si está cargada) |
-| Contacto (las dos) | Botón de WhatsApp, horario, retiro y envíos |
+| Contacto (las dos) | Botón de WhatsApp (dorado), Instagram (`outline`), horario, retiro y envíos |
 
 **Las reseñas de la landing no se publican**: no eran reales. Vuelven cuando haya
 reseñas de clientes de verdad.

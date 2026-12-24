@@ -2,7 +2,9 @@ import { Car, Hand, Persons } from "@gravity-ui/icons";
 import { buttonVariants } from "@heroui/styles";
 import Image from "next/image";
 import { Huella } from "@/components/huella";
+import { IconoInstagram } from "@/components/icono-instagram";
 import { IconoWhatsapp } from "@/components/icono-whatsapp";
+import { ENLACE_INSTAGRAM } from "@/lib/instagram";
 import { SITIO } from "@/lib/sitio";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 import mesaDeTrabajo from "@/public/marca/mesa-de-trabajo.webp";
@@ -244,6 +246,15 @@ export function Contacto() {
             >
               <IconoWhatsapp className="size-5" />
               Escribinos por WhatsApp
+            </a>
+            <a
+              href={ENLACE_INSTAGRAM}
+              target="_blank"
+              rel="noopener"
+              aria-label={`Instagram @${SITIO.instagram}`}
+              className={buttonVariants({ size: "lg", variant: "outline" })}
+            >
+              <IconoInstagram className="size-5" />@{SITIO.instagram}
             </a>
           </div>
           <p className="text-xs text-muted">
