@@ -52,6 +52,21 @@ funciones de Vercel en 4.5 MB; una foto de celular pasa ambos y el error es gen�
 6. Server Action `registrarImagenes(productoId, [{ path, ancho, alto, alt }])` inserta
    las filas e invalida `producto:{slug}` y `productos`. Si falla, se borra lo subido.
 
+### Formatos que se aceptan
+
+Cualquier imagen, por los tres caminos (recuadro, "Subir varias fotos" y editor de fotos):
+todos abren la foto con `cargarImagen` (`lib/admin/imagenes.ts`).
+
+- **HEIC/HEIF** es lo que guardan el iPhone y muchos Android, y sólo Safari lo abre. En los
+  demás se convierte con `heic-to` (~800 KB, en un worker, con `import()` sólo si hace falta).
+- **No se confía en el tipo declarado**: el celular manda archivos sin tipo o sin extensión.
+  Se prueba abrir y, si falla, se mira el contenido (`ftyp`). Por eso `SubidaImagen` también
+  prueba los `rechazados` de `react-dropzone`.
+- `FOTOS_ACEPTADAS` suma `.heic`/`.heif` a `image/*`: si no, varios selectores los muestran en gris.
+- **Safari no genera WebP desde un canvas**: devuelve un PNG sin avisar. `exportarLienzo` lo
+  detecta y exporta JPEG; el path sigue terminando en `.webp` (lo espera el
+  [catálogo de WhatsApp](catalogo-whatsapp.md)) y el `contentType` es el real.
+
 ### Recorte obligatorio
 
 Cada uso tiene una relación fija (9:16 producto, 3:1 y 4:5 banner). Al elegir un

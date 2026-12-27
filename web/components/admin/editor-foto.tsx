@@ -13,6 +13,7 @@ import {
   FONDOS,
   LIENZO,
   pasarAFondo,
+  prepararFoto,
   quitarFondo,
   recortarTransparencia,
   REFUERZO_INICIAL,
@@ -23,11 +24,10 @@ import {
   type FondoCargado,
   type Transformacion,
 } from "@/lib/admin/editor-foto";
+import { cargarImagen, FOTOS_ACEPTADAS } from "@/lib/admin/imagenes";
 import { subirWebp } from "@/lib/admin/subir-imagen";
 import { SITIO } from "@/lib/sitio";
 import type { ImagenSubida } from "./subida-imagen";
-
-const TIPOS = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
 // Se recuerda el último fondo elegido: lo normal es cargar varias fotos seguidas iguales.
 const CLAVE_FONDO = "el-precioso:fondo-foto";
@@ -67,7 +67,8 @@ export function EditorFoto({
   );
 }
 
-type Bases = { sinFondo: HTMLCanvasElement | null; conFondo: HTMLCanvasElement };
+/** `refuerzo`: con el que arranca esta foto (nada si se recortó por color: ya sale justo). */
+type Bases = { sinFondo: HTMLCanvasElement | null; conFondo: HTMLCanvasElement; refuerzo: number };
 
 function Dialogo({
   carpeta,
@@ -131,24 +132,27 @@ function Dialogo({
     setProcesando(true);
     setProgreso(null);
     try {
-      const url = URL.createObjectURL(archivo);
-      const original = await cargarImagenUrl(url).finally(() => URL.revokeObjectURL(url));
-      const conFondo = recortarTransparencia(original);
+      const img = await cargarImagen(archivo);
+      const foto = prepararFoto(img);
+      URL.revokeObjectURL(img.src);
+      const conFondo = recortarTransparencia(foto);
       let sinFondo: HTMLCanvasElement | null = null;
+      let refuerzo = REFUERZO_INICIAL;
       try {
-        const png = await quitarFondo(archivo, setProgreso);
-        const urlPng = URL.createObjectURL(png);
-        sinFondo = recortarTransparencia(await cargarImagenUrl(urlPng).finally(() => URL.revokeObjectURL(urlPng)));
-      } catch {
-        toast.danger("No se pudo quitar el fondo: seguí con la foto entera o probá con otra.");
+        const { lienzo, porColor } = await quitarFondo(foto, setProgreso);
+        sinFondo = recortarTransparencia(lienzo);
+        if (porColor) refuerzo = 0;
+      } catch (e) {
+        console.error("Quitar fondo:", e);
+        toast.danger("No se pudo quitar el fondo. Fijate que haya internet y volvé a elegir la foto, o seguí con la foto entera.");
       }
-      setBases({ sinFondo, conFondo });
+      setBases({ sinFondo, conFondo, refuerzo });
       setUsarSinFondo(!!sinFondo);
       setAjustes(SIN_AJUSTES);
-      setRefuerzo(REFUERZO_INICIAL);
+      setRefuerzo(refuerzo);
       setT(transformacionInicial(sinFondo ?? conFondo, fondo));
     } catch {
-      toast.danger("Esa imagen no se pudo abrir. Probá con una foto JPG o PNG.");
+      toast.danger("Esa foto no se pudo abrir. Probá con otra.");
     } finally {
       setProcesando(false);
     }
@@ -287,7 +291,7 @@ function Dialogo({
                       variant="outline"
                       onPress={() => {
                         setAjustes(SIN_AJUSTES);
-                        setRefuerzo(REFUERZO_INICIAL);
+                        setRefuerzo(bases.refuerzo);
                         if (base) setT(transformacionInicial(base, fondo));
                       }}
                     >
@@ -368,7 +372,7 @@ function PasoElegir({
           </ProgressBar.Track>
         </ProgressBar>
         <p className="text-sm text-muted">
-          Puede tardar un ratito: no cierres esta pantalla. La primera vez se baja el programa que recorta (unos 80 MB), así
+          Puede tardar un ratito: no cierres esta pantalla. La primera vez se baja el programa que recorta (unos 100 MB), así
           que conviene estar con Wi-Fi. Después es mucho más rápido.
         </p>
       </div>
@@ -378,8 +382,8 @@ function PasoElegir({
     <div className="mx-auto flex max-w-md flex-col gap-6 py-6 sm:py-10">
       <ol className="flex flex-col gap-3 text-base text-foreground">
         {[
-          "Apoyá el prendedor sobre algo liso y con buena luz.",
-          "Si tiene cintas blancas o transparentes, mejor sobre algo oscuro.",
+          "Apoyá el prendedor sobre una tela lisa bordó, con buena luz. Dejá tela libre alrededor.",
+          "Que no sea blanca, gris ni celeste: se confunde con las cintas y el metal. Si el prendedor es rojo o bordó, usá una tela verde.",
           `Sacá la foto: lo de atrás se borra solo y elegís el fondo de ${SITIO.nombre}.`,
         ].map((texto, n) => (
           <li key={texto} className="flex gap-3">
@@ -389,13 +393,13 @@ function PasoElegir({
         ))}
       </ol>
       <div className="flex flex-col gap-3">
-        <FileTrigger acceptedFileTypes={TIPOS} defaultCamera="environment" onSelect={onElegir}>
+        <FileTrigger acceptedFileTypes={["image/*"]} defaultCamera="environment" onSelect={onElegir}>
           <Button size="lg" fullWidth>
             <Camera />
             Sacar la foto ahora
           </Button>
         </FileTrigger>
-        <FileTrigger acceptedFileTypes={TIPOS} onSelect={onElegir}>
+        <FileTrigger acceptedFileTypes={FOTOS_ACEPTADAS} onSelect={onElegir}>
           <Button size="lg" variant="outline" fullWidth>
             <Picture />
             Usar una que ya saqué

@@ -27,6 +27,7 @@
     "@tiptap/static-renderer": "^3.31.4",
     "@vercel/analytics": "^2.0.1",
     "embla-carousel-react": "^8.6.0",
+    "heic-to": "1.6.7",
     "next": "16.4.6",
     "onnxruntime-web": "1.21.0",
     "react": "19.2.8",

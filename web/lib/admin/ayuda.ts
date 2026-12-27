@@ -30,7 +30,7 @@ export const AYUDA = {
     para: "Sacás la foto con el celular y queda lista con un fondo de la marca.",
     href: "/admin/productos",
     pasos: [
-      { titulo: "Sacá la foto", texto: "Entrá al producto y tocá el botón «Foto con fondo de El Precioso». Apoyalo sobre algo liso y con buena luz: lo de atrás se borra solo." },
+      { titulo: "Sacá la foto", texto: "Entrá al producto y tocá el botón «Foto con fondo de El Precioso». Apoyalo sobre una tela lisa bordó (no blanca, gris ni celeste) y con buena luz: lo de atrás y la sombra se borran solos." },
       { titulo: "Elegí el fondo", texto: "Bandera, Cinta o Corazones. Tocá cada uno para ver cómo queda; el que elijas queda puesto para la próxima foto." },
       { titulo: "Acomodala", texto: "Arrastrá con un dedo para moverlo y usá dos dedos para agrandar o girar. Cuando te guste, tocá «Guardar foto»." },
       { titulo: "La foto principal", texto: "La primera es la que se ve en el catálogo. Para cambiarla, tocá «Usar como principal» en otra." },

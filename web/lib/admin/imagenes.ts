@@ -13,17 +13,56 @@ const TOLERANCIA = 0.01;
 
 export type Recorte = { x: number; y: number; width: number; height: number };
 
-export function cargarImagen(archivo: File): Promise<HTMLImageElement> {
+/**
+ * Lo que ofrecen los selectores de fotos: cualquier imagen. HEIC va aparte (tipo y
+ * extensión) porque muchos sistemas no lo cuentan como imagen y lo muestran en gris.
+ */
+export const FOTOS_ACEPTADAS = ["image/*", "image/heic", "image/heif", ".heic", ".heif"];
+
+function abrir(archivo: Blob): Promise<HTMLImageElement> {
   return new Promise((resolver, rechazar) => {
     const url = URL.createObjectURL(archivo);
     const img = new Image();
     img.onload = () => resolver(img);
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      rechazar(new Error("No se pudo leer la imagen"));
+      rechazar(new Error("no se pudo abrir la foto"));
     };
     img.src = url;
   });
+}
+
+/** HEIC/HEIF por contenido: el celular suele mandar el archivo sin tipo o sin extensión. */
+async function esHeif(archivo: Blob): Promise<boolean> {
+  return (await archivo.slice(4, 8).text()) === "ftyp";
+}
+
+/**
+ * Abre la foto que sea: lo que el navegador entiende, directo; HEIC (la cámara de iPhone y
+ * de muchos Android, que sólo Safari sabe abrir), convertido con `heic-to`, que se baja
+ * recién cuando hace falta. No mira el tipo declarado: prueba.
+ */
+export async function cargarImagen(archivo: Blob): Promise<HTMLImageElement> {
+  try {
+    return await abrir(archivo);
+  } catch (e) {
+    if (!(await esHeif(archivo))) throw e;
+  }
+  const { heicTo } = await import("heic-to/csp");
+  return abrir(await heicTo({ blob: archivo, type: "image/jpeg", quality: 0.95 }));
+}
+
+/**
+ * El lienzo como archivo, en WebP. Safari no sabe generar WebP y devuelve un PNG de varios
+ * MB sin avisar: ahí va en JPEG.
+ */
+export async function exportarLienzo(lienzo: HTMLCanvasElement, calidad: number): Promise<Blob> {
+  const pedir = (tipo: string) =>
+    new Promise<Blob>((resolver, rechazar) =>
+      lienzo.toBlob((b) => (b ? resolver(b) : rechazar(new Error("No se pudo exportar"))), tipo, calidad),
+    );
+  const blob = await pedir("image/webp");
+  return blob.type === "image/webp" ? blob : pedir("image/jpeg");
 }
 
 export function necesitaRecorte(img: HTMLImageElement, formato: Formato): boolean {
@@ -56,7 +95,5 @@ export function exportarWebp(img: HTMLImageElement, formato: Formato, recorte?: 
   if (!ctx) return Promise.reject(new Error("Canvas no disponible"));
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, zona.x, zona.y, zona.width, zona.height, 0, 0, ancho, alto);
-  return new Promise((resolver, rechazar) =>
-    canvas.toBlob((b) => (b ? resolver(b) : rechazar(new Error("No se pudo exportar"))), "image/webp", 0.85),
-  );
+  return exportarLienzo(canvas, 0.85);
 }

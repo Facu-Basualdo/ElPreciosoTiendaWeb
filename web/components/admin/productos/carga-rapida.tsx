@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileTrigger } from "react-aria-components";
 import { crearBorrador, registrarImagen } from "@/app/admin/(panel)/productos/acciones";
-import { cargarImagen, exportarWebp, FORMATOS, necesitaRecorte, recorteCentrado } from "@/lib/admin/imagenes";
+import { cargarImagen, exportarWebp, FORMATOS, FOTOS_ACEPTADAS, necesitaRecorte, recorteCentrado } from "@/lib/admin/imagenes";
 import { subirWebp } from "@/lib/admin/subir-imagen";
 
 /**
@@ -54,7 +54,7 @@ export function CargaRapida({ className, children }: { className?: string; child
   }
 
   return (
-    <FileTrigger acceptedFileTypes={["image/jpeg", "image/png", "image/webp"]} allowsMultiple onSelect={cargar}>
+    <FileTrigger acceptedFileTypes={FOTOS_ACEPTADAS} allowsMultiple onSelect={cargar}>
       <Button variant="outline" isPending={!!progreso} className={className}>
         {progreso ? (
           `Subiendo ${Math.min(progreso.hechos + 1, progreso.total)} de ${progreso.total}… No cierres esta pantalla.`

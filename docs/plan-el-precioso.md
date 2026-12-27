@@ -114,7 +114,7 @@ producto). Pendiente con la dueña: nombre, categoría, bases y precio de cada m
 ### 3 — Editor de fotos (en el panel) ✅
 Hecho sin `react-konva`: gestos con pointer events sobre un canvas y ajustes píxel por
 píxel (Safari no tiene `ctx.filter`). Probado con fotos reales: la organza translúcida
-sobre fondo blanco se pierde en parte, la pantalla sugiere fondo oscuro. Detalle en
+sobre fondo blanco se pierde en parte, la pantalla pide tela lisa bordó. Detalle en
 `claude/web/editor-de-fotos.md`.
 
 Objetivo: que la dueña saque la foto del prendedor con el celular y quede como las de

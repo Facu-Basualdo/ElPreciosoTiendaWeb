@@ -4,7 +4,7 @@ import { CloudArrowUpIn } from "@gravity-ui/icons";
 import { Button, Modal, Slider, Spinner, toast } from "@heroui/react";
 import { useCallback, useState } from "react";
 import Cropper from "react-easy-crop";
-import { useDropzone } from "react-dropzone";
+import { useDropzone, type FileRejection } from "react-dropzone";
 import {
   cargarImagen,
   esChica,
@@ -39,7 +39,9 @@ const AYUDA_FORMATO: Record<Formato, string> = {
 export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, etiqueta }: Props) {
   const { ancho, alto } = FORMATOS[formato];
   const [cola, setCola] = useState<HTMLImageElement[]>([]);
+  const [abriendo, setAbriendo] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
+  const ocupado = abriendo || subiendo;
   const actual = cola[0];
 
   const subir = useCallback(
@@ -60,9 +62,13 @@ export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, eti
   );
 
   const onDrop = useCallback(
-    async (archivos: File[]) => {
+    async (aceptados: File[], rechazados: FileRejection[]) => {
+      // El filtro mira el tipo que declara el celular, que a veces viene vacío: se prueban
+      // todos y decide si la foto abre o no.
+      const archivos = [...aceptados, ...rechazados.map((r) => r.file)];
       const pendientes: HTMLImageElement[] = [];
-      for (const archivo of archivos) {
+      setAbriendo(true);
+      for (const archivo of multiple ? archivos : archivos.slice(0, 1)) {
         try {
           const img = await cargarImagen(archivo);
           if (esChica(img, formato)) {
@@ -71,19 +77,20 @@ export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, eti
           if (necesitaRecorte(img, formato)) pendientes.push(img);
           else await subir(img);
         } catch {
-          toast.danger(`"${archivo.name}" no es una imagen válida.`);
+          toast.danger(`"${archivo.name}" no se pudo abrir. Probá con otra foto.`);
         }
       }
+      setAbriendo(false);
       if (pendientes.length) setCola((c) => [...c, ...pendientes]);
     },
-    [formato, subir],
+    [formato, multiple, subir],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     multiple,
-    accept: { "image/jpeg": [], "image/png": [], "image/webp": [], "image/avif": [] },
-    disabled: subiendo,
+    accept: { "image/*": [".heic", ".heif"], "image/heic": [], "image/heif": [] },
+    disabled: ocupado,
   });
 
   return (
@@ -96,7 +103,7 @@ export function SubidaImagen({ formato, carpeta, onSubida, multiple = false, eti
       >
         {/* El input lo crea react-dropzone y queda oculto: es el mecanismo del file picker, no UI. */}
         <input {...getInputProps()} aria-label={etiqueta ?? "Subir imagen"} />
-        {subiendo ? <Spinner size="sm" color="current" /> : <CloudArrowUpIn className="size-6 text-muted" aria-hidden />}
+        {ocupado ? <Spinner size="sm" color="current" /> : <CloudArrowUpIn className="size-6 text-muted" aria-hidden />}
         <p className="text-sm font-medium">{etiqueta ?? (multiple ? "Tocá para elegir las fotos" : "Tocá para elegir la imagen")}</p>
         <p className="text-xs text-muted">
           {AYUDA_FORMATO[formato]}

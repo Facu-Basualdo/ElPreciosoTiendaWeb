@@ -2,6 +2,9 @@
 // ajustar brillo/contraste/saturación y componer sobre un fondo de la marca.
 // Todo corre en el navegador. Ver claude/web/editor-de-fotos.md
 
+import { exportarLienzo } from "./imagenes";
+import type { PedidoRecorte, Recorte, RespuestaRecorte } from "./quitar-fondo.worker";
+
 /** Tamaño de la foto final: el de los fondos y el formato `producto` (9:16). */
 export const LIENZO = { ancho: 1080, alto: 1920 } as const;
 
@@ -60,6 +63,11 @@ export const SIN_AJUSTES: Ajustes = { brillo: 1, contraste: 1, saturacion: 1 };
 
 /** Lado máximo del objeto recortado: más no se nota en 1080 px y frena los ajustes. */
 const LADO_MAXIMO = 1600;
+/**
+ * Lado máximo con que se trabaja la foto entera. Los celulares sacan de 12 a 200 MP
+ * y a tamaño real se quedan sin memoria; el modelo igual la mira en 1024 px.
+ */
+const LADO_FOTO = 2048;
 
 export function cargarImagenUrl(url: string): Promise<HTMLImageElement> {
   return new Promise((resolver, rechazar) => {
@@ -70,34 +78,77 @@ export function cargarImagenUrl(url: string): Promise<HTMLImageElement> {
   });
 }
 
-/**
- * Quita el fondo con @imgly/background-removal (WASM, en el navegador, sin costo por
- * uso). El modelo (~80 MB) se baja la primera vez y queda en la caché del navegador.
- * `alProgresar` recibe 0–1 mientras descarga.
- */
-export async function quitarFondo(foto: Blob, alProgresar: (fraccion: number) => void): Promise<Blob> {
-  const { removeBackground } = await import("@imgly/background-removal");
-  const descargas = new Map<string, number>();
-  return removeBackground(foto, {
-    model: "isnet_fp16",
-    output: { format: "image/png" },
-    progress: (clave, actual, total) => {
-      if (!clave.startsWith("fetch:") || !total) return;
-      descargas.set(clave, actual / total);
-      const valores = [...descargas.values()];
-      alProgresar(valores.reduce((a, b) => a + b, 0) / valores.length);
-    },
+/** La foto en un lienzo, ya derecha y achicada a LADO_FOTO. */
+export function prepararFoto(img: HTMLImageElement): HTMLCanvasElement {
+  const factor = Math.min(1, LADO_FOTO / Math.max(img.naturalWidth, img.naturalHeight));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.round(img.naturalWidth * factor);
+  lienzo.height = Math.round(img.naturalHeight * factor);
+  const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("Canvas no disponible");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  return lienzo;
+}
+
+/** Queda vivo entre foto y foto, con el modelo ya cargado. */
+let trabajador: Worker | null = null;
+/** Se apaga si la placa de video no pudo (poca memoria) y el procesador sí. */
+let conPlaca = true;
+
+function pedirRecorte(foto: HTMLCanvasElement, placa: boolean, alProgresar: (fraccion: number) => void): Promise<Recorte> {
+  const ctx = foto.getContext("2d");
+  if (!ctx) return Promise.reject(new Error("Canvas no disponible"));
+  const { width: ancho, height: alto } = foto;
+  const pixeles = ctx.getImageData(0, 0, ancho, alto).data.buffer;
+  const w = (trabajador ??= new Worker(new URL("./quitar-fondo.worker.ts", import.meta.url), { type: "module" }));
+  return new Promise((resolver, rechazar) => {
+    // Tras una falla se descarta: la librería recuerda el error y lo repetiría siempre,
+    // aunque ya hubiera vuelto internet.
+    const fallar = (mensaje: string) => {
+      w.terminate();
+      trabajador = null;
+      rechazar(new Error(mensaje));
+    };
+    w.onerror = (e) => fallar(e.message || "No se pudo iniciar el recorte");
+    w.onmessage = ({ data }: MessageEvent<RespuestaRecorte>) => {
+      if ("progreso" in data) alProgresar(data.progreso);
+      else if ("error" in data) fallar(data.error);
+      else resolver(data);
+    };
+    w.postMessage({ pixeles, ancho, alto, placa } satisfies PedidoRecorte, [pixeles]);
   });
 }
 
-/** Lleva la imagen a un canvas recortado a su parte no transparente (y a LADO_MAXIMO). */
-export function recortarTransparencia(img: HTMLImageElement): HTMLCanvasElement {
+/**
+ * Quita el fondo con @imgly/background-removal (en el navegador, sin costo por uso), en
+ * segundo plano. El modelo (~100 MB) se baja la primera vez y queda en la caché del
+ * navegador; `alProgresar` recibe 0–1 mientras descarga. Con placa de video tarda ~1 s y
+ * con el procesador ~10 s; el recorte es el mismo. `porColor`: la foto estaba sobre una
+ * tela de color y se le sacó también la sombra (separar-tela.ts); no hace falta reforzar.
+ */
+export async function quitarFondo(foto: HTMLCanvasElement, alProgresar: (fraccion: number) => void): Promise<{ lienzo: HTMLCanvasElement; porColor: boolean }> {
+  let recorte: Recorte;
+  try {
+    recorte = await pedirRecorte(foto, conPlaca, alProgresar);
+  } catch (e) {
+    if (!conPlaca) throw e;
+    recorte = await pedirRecorte(foto, false, alProgresar);
+    conPlaca = false;
+  }
   const lienzo = document.createElement("canvas");
-  lienzo.width = img.naturalWidth;
-  lienzo.height = img.naturalHeight;
+  lienzo.width = foto.width;
+  lienzo.height = foto.height;
   const ctx = lienzo.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Canvas no disponible");
-  ctx.drawImage(img, 0, 0);
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(recorte.pixeles), foto.width, foto.height), 0, 0);
+  return { lienzo, porColor: recorte.porColor };
+}
+
+/** Recorta el lienzo a su parte no transparente (y lo lleva a LADO_MAXIMO). */
+export function recortarTransparencia(lienzo: HTMLCanvasElement): HTMLCanvasElement {
+  const ctx = lienzo.getContext("2d");
+  if (!ctx) throw new Error("Canvas no disponible");
 
   const { data, width, height } = ctx.getImageData(0, 0, lienzo.width, lienzo.height);
   let x0 = width;
@@ -248,7 +299,7 @@ export function dibujar(
   ctx.restore();
 }
 
-/** La foto final en WebP 1080×1920, lista para subir como imagen de producto. */
+/** La foto final en 1080×1920, lista para subir como imagen de producto. */
 export function exportar(fondo: FondoCargado, objeto: HTMLCanvasElement, t: Transformacion, sombra: boolean): Promise<Blob> {
   const lienzo = document.createElement("canvas");
   lienzo.width = LIENZO.ancho;
@@ -256,7 +307,5 @@ export function exportar(fondo: FondoCargado, objeto: HTMLCanvasElement, t: Tran
   const ctx = lienzo.getContext("2d");
   if (!ctx) return Promise.reject(new Error("Canvas no disponible"));
   dibujar(ctx, fondo, objeto, t, sombra);
-  return new Promise((resolver, rechazar) =>
-    lienzo.toBlob((b) => (b ? resolver(b) : rechazar(new Error("No se pudo exportar"))), "image/webp", 0.88),
-  );
+  return exportarLienzo(lienzo, 0.88);
 }
