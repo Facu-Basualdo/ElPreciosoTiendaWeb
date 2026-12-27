@@ -11,7 +11,8 @@ del producto (`components/admin/editor-foto.tsx`, funciones en `lib/admin/editor
    incluido) y `prepararFoto` la achica a 2048 px de lado.
 2. **Quitar el fondo en el navegador** con `@imgly/background-removal` (modelo
    `isnet_fp16`). Sin servidor ni costo por uso. Si la foto está sobre una tela lisa de
-   color, `separarTela` corrige ese recorte y le saca la sombra ([abajo](#fondo-de-color)).
+   color, `separarTela` corrige ese recorte y le saca la sombra ([abajo](#fondo-de-color)); sobre gris
+   o blanco, `recuperarPieza` devuelve lo que el modelo borró ([abajo](#fondo-gris-o-blanco)).
 3. Recortar lo transparente y ubicar el objeto centrado en la **zona libre** de la
    fondo elegido (`zona` de cada uno).
 4. Ajustar: cambiar de fondo, arrastrar, pellizcar (tamaño y giro), sliders de tamaño, giro
@@ -48,8 +49,7 @@ pura, corre en el worker después del modelo) lo corrige:
 - **La sombra es la tela con menos luz**: en RGB lineal, la misma dirección de color con otro
   largo. Lo que se aparta de esa dirección es la pieza; lo demás es tela o sombra.
 - **Sobre gris o blanco no actúa** (croma < 15, tela despareja o menos de 60 % de tela en el
-  marco de la foto): la plata y el blanco son del mismo color que la mesa, y un prototipo que
-  borraba la sombra gris rompía los dijes. Ahí queda el recorte del modelo, con su sombra.
+  marco de la foto): sigue `recuperarPieza`.
 - Lo encerrado (el ojo de un alfiler) es hueco sólo si se ve la tela con su color justo; si no,
   es pieza: metal que la refleja, rojo, letras negras. El calado de un encaje también se abre.
 - Una parte casi negra de la pieza se confunde con la sombra: vuelve si el modelo la vio y la
@@ -78,6 +78,25 @@ Qué parte de los colores de los prendedores se confunde con cada tela (medido e
 
 Por eso la pantalla pide bordó, y verde para las piezas rojas o bordó (el verde no se probó
 con fotos). El negro no sirve aunque puntúe bien: no tiene color, y `separarTela` no actúa.
+Con las 13 fotos sobre gris y blanco da el mismo orden: los verdes primero.
+
+## Fondo gris o blanco
+
+El modelo confunde con la mesa cintas y encajes enteros (en una foto dejó sólo el alfiler y la
+flor). `lib/admin/recuperar-pieza.ts` mide la mesa (superficie cúbica en Lab) y **sólo agrega**:
+
+- Vuelve lo que se aparta de la mesa por **tono** (cintas), por **más claro** (encaje) o por
+  **trama** (encaje en sombra: la mesa y su sombra son lisas), si toca algo que el modelo vio.
+- **La sombra que el modelo dejó, queda**: es gris y lisa como la plata, y un prototipo que la
+  borraba rompía los dijes. Para sacarla hace falta tela de color.
+- **El brillo de una mesa lustrada es claro como un encaje**: se distingue porque alrededor
+  sigue chispeando. El encaje termina de golpe.
+- Las franjas blancas de una cinta casi no se apartan de la mesa: valen sólo entre dos partes con
+  tono. Sobre fondo blanco (L > 88) estas reglas finas se apagan: ahí el modelo anda bien.
+- El calado del encaje queda con el gris de la mesa adentro; no se abre.
+- Si el fondo tiene dibujo o vetas no actúa: queda el recorte del modelo, reforzado en 35 %.
+- Busca en una copia de 1200 px y aplica el borde a tamaño completo: con la foto entera tardaba
+  el doble. Umbrales calibrados con 12 fotos sobre mesa gris y una sobre blanco.
 
 ## Lo que no es obvio
 
@@ -107,8 +126,8 @@ con fotos). El negro no sirve aunque puntúe bien: no tiene color, y `separarTel
   arranca en 35 %) multiplica el alfa y descarta lo casi invisible para no dejar halo:
   como el PNG guarda el color original del píxel, la cinta recupera su color. Probado
   con fotos reales: en 0 % las cintas azules se ven lavadas, en 35 % quedan sólidas.
-- **Lo que el modelo marcó como fondo del todo no se recupera** (la organza celeste muy
-  clara sobre blanco): no hay alfa que reforzar. Para eso: foto sobre
+- **Reforzar no recupera lo que el modelo marcó como fondo del todo**: no hay alfa que
+  multiplicar. Lo hace `recuperarPieza`, menos la organza muy clara sobre blanco. Para eso: foto sobre
   [tela de color](#fondo-de-color), o apagar "Quitar lo que hay detrás". **El modelo `isnet` completo no es la salida**: tarda minutos
   hasta en una computadora; en el celular sería inviable. Se queda `isnet_fp16`.
 - Si quitar el fondo falla (sin conexión, celular sin memoria), se sigue con la foto

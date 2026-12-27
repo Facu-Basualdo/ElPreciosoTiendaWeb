@@ -124,8 +124,9 @@ function pedirRecorte(foto: HTMLCanvasElement, placa: boolean, alProgresar: (fra
  * Quita el fondo con @imgly/background-removal (en el navegador, sin costo por uso), en
  * segundo plano. El modelo (~100 MB) se baja la primera vez y queda en la caché del
  * navegador; `alProgresar` recibe 0–1 mientras descarga. Con placa de video tarda ~1 s y
- * con el procesador ~10 s; el recorte es el mismo. `porColor`: la foto estaba sobre una
- * tela de color y se le sacó también la sombra (separar-tela.ts); no hace falta reforzar.
+ * con el procesador ~10 s; el recorte es el mismo. `porColor`: el fondo era
+ * liso y el recorte ya salió corregido (separar-tela.ts, recuperar-pieza.ts); no hace falta
+ * reforzar.
  */
 export async function quitarFondo(foto: HTMLCanvasElement, alProgresar: (fraccion: number) => void): Promise<{ lienzo: HTMLCanvasElement; porColor: boolean }> {
   let recorte: Recorte;

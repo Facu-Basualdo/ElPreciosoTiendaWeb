@@ -1,9 +1,10 @@
 // Quita el fondo en segundo plano, para que la pantalla no se trabe mientras tanto.
 // Lo usa `quitarFondo` (editor-foto.ts). Ver claude/web/editor-de-fotos.md
 import { removeBackground } from "@imgly/background-removal";
+import { recuperarPieza } from "./recuperar-pieza";
 import { separarTela } from "./separar-tela";
 
-/** `porColor`: la foto estaba sobre una tela de color y el recorte ya salió sin sombra. */
+/** `porColor`: el fondo era liso y el recorte ya salió corregido por color. */
 export type Recorte = { pixeles: ArrayBuffer; porColor: boolean };
 /** Píxeles RGBA de la foto. `placa`: si se puede intentar con la placa de video. */
 export type PedidoRecorte = { pixeles: ArrayBuffer; ancho: number; alto: number; placa: boolean };
@@ -39,7 +40,8 @@ self.onmessage = async ({ data }: MessageEvent<PedidoRecorte>) => {
       },
     });
     const pixeles = await sinFondo.arrayBuffer();
-    const porColor = separarTela(new Uint8ClampedArray(pixeles), data.ancho, data.alto);
+    const px = new Uint8ClampedArray(pixeles);
+    const porColor = separarTela(px, data.ancho, data.alto) || recuperarPieza(px, data.ancho, data.alto);
     responder({ pixeles, porColor }, [pixeles]);
   } catch (e) {
     responder({ error: e instanceof Error ? e.message : String(e) });
