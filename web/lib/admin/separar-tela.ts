@@ -100,18 +100,38 @@ export function separarTela(px: Uint8ClampedArray, w: number, h: number): boolea
       }
     }
   }
-  S.length = 0;
   // Si alrededor no hay tela (mesa con cosas, dos fondos), no se confía.
   if (marcoTela / marco < 0.6) return false;
 
+  // El tono de la tela, medido en la foto sin suavizar. Ni el marrón de la arpillera (se va para
+  // otro lado) ni un rojo (más claro) lo tienen.
+  const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const lumTela = lum(color[0], color[1], color[2]);
+  const tinte = color.map((c) => c - lumTela);
+  const fuerza = Math.hypot(tinte[0], tinte[1], tinte[2]);
+  for (let c = 0; c < 3; c++) tinte[c] /= fuerza;
+  const saturada = fuerza / lumTela;
+  const deTela = (r: number, g: number, b: number, l: number) => (r - l) * tinte[0] + (g - l) * tinte[1] + (b - l) * tinte[2];
+  const esTono = (i: number, p = [LINEAL[px[i * 4]], LINEAL[px[i * 4 + 1]], LINEAL[px[i * 4 + 2]]]) => {
+    const l = lum(p[0], p[1], p[2]);
+    const suyo = deTela(p[0], p[1], p[2], l);
+    const ajeno = Math.hypot(p[0] - l - suyo * tinte[0], p[1] - l - suyo * tinte[1], p[2] - l - suyo * tinte[2]);
+    return l > 0.12 * lumTela && l < 1.6 * lumTela && ajeno < 0.4 * suyo && suyo > 0.5 * l * saturada;
+  };
+
   // 2. Pieza: otro color que la tela. Lo apenas distinto vale pegado a algo claro o en bloque
   // (plata que refleja la tela); suelto es una mota de la trama.
-  const aFuerte = distancia((i) => d[i] > 1.9 * t, w, h);
-  const aTela = distancia((i) => d[i] <= t, w, h);
+  // Una cuenta o una cinta tiñe con su reflejo la tela que tiene al lado: se aparta del color,
+  // pero sigue siendo su tono y el modelo no duda de que es fondo.
+  const modelo = (i: number) => px[i * 4 + 3] / 255;
+  const reflejo = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if (d[i] > t && modelo(i) < 0.05 && esTono(i, [S[0][i], S[1][i], S[2][i]])) reflejo[i] = 1;
+  S.length = 0;
+  const aFuerte = distancia((i) => d[i] > 1.9 * t && !reflejo[i], w, h);
+  const aTela = distancia((i) => d[i] <= t || reflejo[i], w, h);
   const aBloque = distancia((i) => aTela[i] > radio(2), w, h);
   const pieza = new Uint8Array(N);
-  for (let i = 0; i < N; i++) if (d[i] > t && (aFuerte[i] <= radio(1) || aBloque[i] <= radio(3))) pieza[i] = 1;
-  const modelo = (i: number) => px[i * 4 + 3] / 255;
+  for (let i = 0; i < N; i++) if (d[i] > t && !reflejo[i] && (aFuerte[i] <= radio(1) || aBloque[i] <= radio(3))) pieza[i] = 1;
   const seVeTela = (i: number) => !pieza[i] && luz[i] > 0.3;
 
   // 3. Afuera: tela y sombra que se alcanzan desde el borde, sin colarse por rendijas.
@@ -136,23 +156,6 @@ export function separarTela(px: Uint8ClampedArray, w: number, h: number): boolea
   const aPliegue = distancia((i) => aClaro[i] > radio(6), w, h);
   const relleno = new Uint8Array(N);
   for (let i = 0; i < N; i++) if (aPliegue[i] <= radio(11) && oscuro(i)) [relleno[i], fuera[i]] = [1, 0];
-
-  // El tono de la tela, medido en la foto sin suavizar. Ni el marrón de la arpillera (se va para
-  // otro lado) ni un rojo (más claro) lo tienen.
-  const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const lumTela = lum(color[0], color[1], color[2]);
-  const tinte = color.map((c) => c - lumTela);
-  const fuerza = Math.hypot(tinte[0], tinte[1], tinte[2]);
-  for (let c = 0; c < 3; c++) tinte[c] /= fuerza;
-  const saturada = fuerza / lumTela;
-  const deTela = (r: number, g: number, b: number, l: number) => (r - l) * tinte[0] + (g - l) * tinte[1] + (b - l) * tinte[2];
-  const esTono = (i: number) => {
-    const p = [LINEAL[px[i * 4]], LINEAL[px[i * 4 + 1]], LINEAL[px[i * 4 + 2]]];
-    const l = lum(p[0], p[1], p[2]);
-    const suyo = deTela(p[0], p[1], p[2], l);
-    const ajeno = Math.hypot(p[0] - l - suyo * tinte[0], p[1] - l - suyo * tinte[1], p[2] - l - suyo * tinte[2]);
-    return l > 0.12 * lumTela && l < 1.6 * lumTela && ajeno < 0.4 * suyo && suyo > 0.5 * l * saturada;
-  };
 
   // 4. Lo encerrado es un agujero sólo si se ve la tela con su color justo. Si no, es la
   // pieza (metal que la refleja, rojo, letras negras).
@@ -181,11 +184,14 @@ export function separarTela(px: Uint8ClampedArray, w: number, h: number): boolea
     // Negro: sombra atrapada entre piezas (da menos de 0,35) o letras y contornos (más de 0,39).
     return apartado < 0.35 && seguro < 0.97;
   });
+  // Tela teñida por el reflejo de lo que la encierra. Ahí el dorado también refleja la tela y
+  // tiene su color: el alfiler o la argolla que la cruza lo separa el modelo.
+  const tenida = est.map((m, j) => j > 0 && m.tono > 0.75 * m.n && m.modelo < (hueco[j] ? 0.05 : 0.45) * m.n);
   const dentro = new Uint8Array(N);
   const agujero = new Uint8Array(N);
   for (let i = 0; i < N; i++) {
     const j = encerrado.etiqueta[i];
-    if (j && hueco[j]) [fuera[i], agujero[i]] = [1, est[j].muesca ? 0 : 1];
+    if (j && (tenida[j] ? modelo(i) < 0.5 : hueco[j])) [fuera[i], agujero[i]] = [1, est[j].muesca ? 0 : 1];
     else if (j) relleno[i] = 1;
     if (!fuera[i]) dentro[i] = 1;
   }

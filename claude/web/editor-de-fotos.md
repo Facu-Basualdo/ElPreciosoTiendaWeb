@@ -52,6 +52,11 @@ pura, corre en el worker después del modelo) lo corrige:
   marco de la foto): sigue `recuperarPieza`.
 - Lo encerrado (el ojo de un alfiler) es hueco sólo si se ve la tela con su color justo; si no,
   es pieza: metal que la refleja, rojo, letras negras. El calado de un encaje también se abre.
+- **Una cuenta o una cinta tiñe con su reflejo la tela de al lado**: esa sombra se aparta lo justo
+  del color y quedaba pegada como una mancha de tela. Es fondo si conserva el tono de la tela y
+  el modelo no duda (`reflejo`, `tenida`). El tono se mide ahí con el color suavizado: con el
+  crudo, la arpillera detrás de un encaje se llenaba de puntitos.
+- El metal dorado que cruza un hueco refleja la tela y tiene su color: ahí decide el modelo.
 - Una parte casi negra de la pieza se confunde con la sombra: vuelve si el modelo la vio y la
   pieza la rodea en más del 76 % (`devolverMordidas`).
 - **El borde se recolorea, no se recorta**: cada punto cercano al borde toma el color limpio de
@@ -62,7 +67,7 @@ pura, corre en el worker después del modelo) lo corrige:
 - Mirar los resultados ampliados: a tamaño de tarjeta el borde teñido no se nota.
 - Devuelve `porColor`: el editor arranca "Reforzar cintas claras" en 0, porque el recorte ya es
   firme, y no en 35 %.
-- **Los umbrales están calibrados con 11 fotos sobre bordó, con sol directo.** Al tocarlos,
+- **Los umbrales están calibrados con 11 fotos sobre bordó, con sol directo, y una sobre verde.** Al tocarlos,
   probar con las máscaras que calcula el navegador: las de otro motor difieren lo justo para
   que un caso al límite cambie.
 
@@ -76,8 +81,8 @@ Qué parte de los colores de los prendedores se confunde con cada tela (medido e
 | **Bordó** | 5,5 % | | **Celeste** | 33 % |
 | Violeta | 7 % | | **Gris o blanco** | 45 % |
 
-Por eso la pantalla pide bordó, y verde para las piezas rojas o bordó (el verde no se probó
-con fotos). El negro no sirve aunque puntúe bien: no tiene color, y `separarTela` no actúa.
+Por eso la pantalla pide bordó, y verde para las piezas rojas o bordó (del verde se
+probó una sola foto, con piezas celestes y doradas: queda algún resto verde mínimo entre cuentas). El negro no sirve aunque puntúe bien: no tiene color, y `separarTela` no actúa.
 Con las 13 fotos sobre gris y blanco da el mismo orden: los verdes primero.
 
 ## Fondo gris o blanco
