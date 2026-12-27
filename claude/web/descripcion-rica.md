@@ -64,7 +64,7 @@ El Server Action guarda dos columnas:
   compartida. El contenedor con scroll de las tablas se agrega con `options.nodeMapping.table`,
   no con CSS sobre `prose`.
   No carga el editor ni ProseMirror en el bundle de la tienda.
-- Envuelto en `prose` de `@tailwindcss/typography` (con `dark:prose-invert`).
+- Envuelto en `prose` de `@tailwindcss/typography`, **sin `dark:prose-invert`**: con el celular en modo oscuro ponía texto claro sobre marfil.
 - **Cada tabla va dentro de un contenedor `overflow-x-auto`.** Una tabla de talles de
   8 columnas en un celular desborda y genera scroll horizontal de toda la página.
 

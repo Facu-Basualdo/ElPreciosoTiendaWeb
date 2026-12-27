@@ -18,9 +18,9 @@ export const AYUDA = {
     para: "Todos tus prendedores y accesorios: los que se ven en la tienda y los que están ocultos.",
     href: "/admin/productos",
     pasos: [
-      { titulo: "Agregar uno", texto: "Tocá «Agregar producto». Sacale la foto, ponele nombre y precio, prendé «Mostrar en la tienda» y tocá «Guardar cambios»." },
-      { titulo: "Subir varias fotos juntas", texto: "Con «Subir varias fotos» elegís muchas de una vez y se arma un producto por foto. Quedan ocultos hasta que les pongas nombre y precio." },
-      { titulo: "Cambiar algo", texto: "Tocá el producto, cambiá lo que quieras y tocá «Guardar cambios», abajo de todo." },
+      { titulo: "Agregar uno", texto: "Tocá «Agregar producto». Sacale la foto, ponele nombre y precio y tocá «Guardar cambios»: aparece solo en la tienda. Después podés agregar otro." },
+      { titulo: "Subir varias fotos juntas", texto: "Con «Subir varias fotos» elegís muchas de una vez y se arma un producto por foto. Quedan ocultos hasta que les pongas nombre y precio y los guardes." },
+      { titulo: "Cambiar algo", texto: "Tocá el producto, cambiá lo que quieras y tocá «Guardar cambios», abajo de todo. Volvés solo a la lista." },
       { titulo: "Sacarlo de la tienda", texto: "Apagá el interruptor «En la tienda». No se borra: lo prendés de nuevo cuando quieras." },
       { titulo: "Si no tiene precio", texto: "En la tienda dice «Precio a consultar» y la gente no lo puede agregar al carrito." },
     ],

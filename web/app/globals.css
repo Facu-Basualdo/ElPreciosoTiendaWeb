@@ -26,6 +26,9 @@
 :root,
 .light,
 [data-theme="light"] {
+  /* "only": el celular en modo oscuro no recolorea la página (Chrome y Samsung Internet lo hacen con "light"). */
+  color-scheme: only light;
+
   /* Marca */
   --noche: #0e1b2c;
   --celeste: #74acdf;
@@ -107,6 +110,14 @@
   --toggle-button-bg-selected-hover: var(--accent-hover);
   --toggle-button-bg-selected-pressed: var(--accent-hover);
   --toggle-button-fg-selected: var(--accent-foreground);
+}
+
+/*
+ * Interruptor apagado: con --default (casi blanco) no se veía sobre una tarjeta blanca. Gris
+ * medio, 3:1 contra el fondo, que además un modo oscuro forzado no invierte.
+ */
+.switch {
+  --switch-control-bg: #7a8492;
 }
 
 /*

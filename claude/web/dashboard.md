@@ -182,11 +182,24 @@ Antes había cuatro botones y la dueña tenía que acordarse de tocar cada uno.
 
 | Pieza | Regla |
 |---|---|
-| `ProveedorGuardado` | Envuelve la edición. Guarda en orden (datos 1 → bases 2 → descripción 3) **sólo las secciones con cambios** y frena en la primera que falla (cada una ya mostró su error). Después, un `toast` y `router.refresh()`. Descartar remonta las secciones (`key`): Next deja la página anterior montada y oculta con su estado, y al volver al producto seguirían los cambios |
-| `AvisoSalida` | Con cambios pendientes pregunta "Guardar y salir / Salir sin guardar / Seguir acá" al tocar un link (click en captura sobre `window`, antes que el `onClick` de `next/link`) y con **el "atrás" del celular**: no se puede cancelar, así que al ensuciarse suma al historial una entrada igual (con el mismo `history.state`, que es del router de Next: sin él recarga la página). Cerrar la pestaña va con `beforeunload` |
+| `ProveedorGuardado` | Envuelve la edición. Guarda en orden (datos 1 → bases 2 → descripción 3) **sólo las secciones con cambios** y frena en la primera que falla (cada una ya mostró su error). Después **sale de la ficha** (`destino`, ver [abajo](#al-guardar)). Descartar remonta las secciones (`key`): Next deja la página anterior montada y oculta con su estado, y al volver al producto seguirían los cambios |
+| `AvisoSalida` | Expone `ir(href)` por `ref` para irse sin preguntar (lo usa el guardado). Con cambios pendientes pregunta "Guardar y salir / Salir sin guardar / Seguir acá" al tocar un link (click en captura sobre `window`, antes que el `onClick` de `next/link`) y con **el "atrás" del celular**: no se puede cancelar, así que al ensuciarse suma al historial una entrada igual (con el mismo `history.state`, que es del router de Next: sin él recarga la página). Cerrar la pestaña va con `beforeunload` |
 | `useSeccionGuardable(id, orden, sucio, guardar)` | Cada sección se registra y avisa si está sucia; devuelve `true` si hay proveedor y entonces **esconde su botón propio**. Sin proveedor (otras pantallas que reusan el editor de descripción o de variantes) sigue el botón de siempre |
 | "Sucio" | **Contra las props, no contra el primer render**: después del refresh las props traen lo guardado y la sección queda limpia aunque no se remonte. Descripción: contra el JSON que da TipTap al crearse (su normalización no cuenta como cambio). Bases: huella ordenada de combinación, precio, activa (y stock si no es a pedido) |
 | Valor del contexto | **`useMemo`, estable**. Si cambia en cada render, los efectos de las secciones se re-ejecutan (marcar → render → valor nuevo → marcar…) y la página entra en un bucle (*Maximum update depth*). Ya pasó. Por lo mismo, el precio en vivo va en **otro** contexto |
+
+### Al guardar
+
+- **Un producto que se completa se publica solo**: si le faltaba nombre, foto o precio y ya
+  no, "Mostrar en la tienda" se prende sin tocarlo (se ve antes de guardar). Uno que ya
+  estaba completo y oculto **no** se prende: lo ocultó ella. Lo que toque a mano manda. La
+  regla está en `formulario-datos.tsx` y se vuelve a evaluar cuando cambia `actualizado_en`.
+  "Con precio" = el de arriba, o precio propio en **todas** las bases que se ofrecen
+  (`precioEfectivo(0, …)`, igual que el listado; el editor de bases lo avisa en vivo).
+- **Primera vez** (slug `borrador-…`): va a `/admin/productos/listo?id=…`, que dice si ya se
+  ve o qué le falta y ofrece "Agregar otro producto". **Uno que ya existía**: al listado.
+- Se sale siempre con `ir()` de `AvisoSalida`, nunca con `router.push` suelto: hay que
+  reemplazar la entrada que sumó al historial.
 
 ### Errores que ya pasaron acá
 

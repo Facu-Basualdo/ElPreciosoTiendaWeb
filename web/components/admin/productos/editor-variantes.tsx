@@ -13,8 +13,9 @@ import {
   toast,
 } from "@heroui/react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { guardarVariantes, type FilaVariante } from "@/app/admin/(panel)/productos/acciones";
+import { precioEfectivo } from "@/lib/admin/completar";
 import type { EtiquetaAdmin, GrupoAdmin, VarianteAdmin } from "@/lib/admin/productos";
 import { SITIO } from "@/lib/sitio";
 import { ComoFunciona } from "../como-funciona";
@@ -60,7 +61,8 @@ export function EditorVariantes({
 }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
-  const precioDeArriba = usePrecioEnVivo().precio ?? precioBase;
+  const { precio: precioEnVivo, fijarEnBases } = usePrecioEnVivo();
+  const precioDeArriba = precioEnVivo ?? precioBase;
   const [grupos, setGrupos] = useState(todos.filter((g) => g.esVariante));
 
   // Con un solo grupo de variante (El Precioso: "Base") no hay nada que "agregar": el
@@ -119,6 +121,10 @@ export function EditorVariantes({
       activa: v.activa,
     };
   });
+
+  // Datos lo usa para saber si al producto le falta el precio.
+  const todasConPrecio = precioEfectivo(0, filas) > 0;
+  useEffect(() => fijarEnBases(todasConPrecio), [todasConPrecio, fijarEnBases]);
 
   // Cambios contra lo guardado (las props): qué combinaciones hay y su precio, stock y si se ofrecen.
   const huella = (xs: { clave: string; precio: number | null; stock: number; activa: boolean }[]) =>

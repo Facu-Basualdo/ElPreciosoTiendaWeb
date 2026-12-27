@@ -39,7 +39,7 @@ export function EditorDescripcion({ inicial, guardar }: { inicial: unknown; guar
     editorProps: {
       attributes: {
         class:
-          "prose prose-neutral dark:prose-invert max-w-none min-h-48 px-4 py-3 outline-none [&_table]:w-full [&_td]:border [&_td]:border-border [&_td]:px-3 [&_th]:border [&_th]:border-border [&_th]:bg-surface-secondary [&_th]:px-3 [&_.selectedCell]:bg-surface-tertiary",
+          "prose prose-neutral max-w-none min-h-48 px-4 py-3 outline-none [&_table]:w-full [&_td]:border [&_td]:border-border [&_td]:px-3 [&_th]:border [&_th]:border-border [&_th]:bg-surface-secondary [&_th]:px-3 [&_.selectedCell]:bg-surface-tertiary",
       },
     },
   });

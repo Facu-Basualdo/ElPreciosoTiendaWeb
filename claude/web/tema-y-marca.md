@@ -68,6 +68,15 @@ se exponen a Tailwind en `@theme inline`.
 | `--radio-tarjeta` → `rounded-tarjeta` | 1.25rem | Todo contenedor de página. Los controles usan `--radius` (0.75rem) |
 | `--danger` | rojo | **Sólo errores** y acciones destructivas |
 
+## Modo oscuro del celular
+
+La tienda es siempre clara, pero **el celular en modo oscuro puede recolorear la página**.
+Lo evita `color-scheme: only light` (en `globals.css` y en el `viewport` de `app/layout.tsx`;
+con `light` a secas, Chrome la oscurece igual). No todos los navegadores lo respetan: por eso
+el interruptor apagado (`.switch`) va en gris medio `#7a8492`, que un modo oscuro forzado no
+invierte. Con `--default` no se veía. **No uses variantes `dark:`**: siguen al sistema.
+Se prueba con `Emulation.setAutoDarkModeOverride` de Chrome.
+
 ## Tipografía
 
 `app/layout.tsx` carga con `next/font`: **Fraunces** (`font-serif`) para títulos y

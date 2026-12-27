@@ -9,7 +9,7 @@ export function Descripcion({ contenido }: { contenido: unknown }) {
   if (!contenido || typeof contenido !== "object") return null;
 
   return (
-    <div className="prose prose-neutral max-w-none dark:prose-invert prose-headings:font-semibold prose-table:my-0 prose-th:text-left">
+    <div className="prose prose-neutral max-w-none prose-headings:font-semibold prose-table:my-0 prose-th:text-left">
       {renderToReactElement({
         content: contenido as JSONContent,
         extensions: extensionesDescripcion,

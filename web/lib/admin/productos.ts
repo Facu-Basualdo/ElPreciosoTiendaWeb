@@ -34,6 +34,8 @@ export type ProductoAdmin = {
   categoriaId: string | null;
   destacado: boolean;
   publicado: boolean;
+  /** Cambia con cada guardado de los datos o de la visibilidad (trigger). */
+  actualizadoEn: string;
   /** Hecho a pedido: sin control de stock (la base lo fija en 9999). */
   aPedido: boolean;
   descripcion: unknown;
@@ -47,7 +49,7 @@ export async function obtenerProductoAdmin(supabase: Cliente, id: string): Promi
   const { data: p, error } = await supabase
     .from("productos")
     .select(
-      `id, slug, nombre, precio, precio_anterior, categoria_id, destacado, publicado, a_pedido, descripcion,
+      `id, slug, nombre, precio, precio_anterior, categoria_id, destacado, publicado, actualizado_en, a_pedido, descripcion,
        etiquetas:producto_etiquetas(etiqueta_id),
        imagenes:producto_imagenes(id, path, alt, orden),
        variantes:producto_variantes(id, clave, sku, precio, stock, activa, orden, etiquetas:variante_etiquetas(etiqueta_id))`,
@@ -65,6 +67,7 @@ export async function obtenerProductoAdmin(supabase: Cliente, id: string): Promi
     categoriaId: p.categoria_id,
     destacado: p.destacado,
     publicado: p.publicado,
+    actualizadoEn: p.actualizado_en,
     aPedido: p.a_pedido,
     descripcion: p.descripcion,
     etiquetas: p.etiquetas.map((e) => e.etiqueta_id),

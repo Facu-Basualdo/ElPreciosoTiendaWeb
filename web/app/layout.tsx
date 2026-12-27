@@ -31,7 +31,8 @@ export const metadata: Metadata = {
   openGraph: { siteName: SITIO.nombreCompleto, locale: "es_AR", type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#f7f5f0" };
+// "only light": sin esto, el modo oscuro del celular le invierte los colores a la página.
+export const viewport: Viewport = { themeColor: "#f7f5f0", colorScheme: "only light" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

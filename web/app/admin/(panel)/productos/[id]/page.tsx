@@ -15,7 +15,7 @@ import { HistorialStock } from "@/components/admin/productos/historial-stock";
 import { GaleriaAdmin } from "@/components/admin/galeria-admin";
 import { Volver } from "@/components/admin/volver";
 import { requerirAdmin } from "@/lib/auth";
-import { NOMBRE_BORRADOR } from "@/lib/admin/completar";
+import { NOMBRE_BORRADOR, precioEfectivo } from "@/lib/admin/completar";
 import { SITIO } from "@/lib/sitio";
 import {
   obtenerCatalogosAdmin,
@@ -78,10 +78,13 @@ async function Edicion({
   );
 
   const esNuevo = !producto.publicado && producto.nombre === NOMBRE_BORRADOR && producto.imagenes.length === 0;
-  const precioEnBases = producto.variantes.some((v) => v.activa && (v.precio ?? 0) > 0);
+  const precioEnBases = precioEfectivo(0, producto.variantes) > 0;
+  // Nunca se guardó (el slug real lo pone el primer guardado): después va a la pantalla que
+  // ofrece agregar otro. Uno que ya existía vuelve al listado.
+  const primeraVez = producto.slug.startsWith("borrador-");
 
   return (
-    <ProveedorGuardado>
+    <ProveedorGuardado destino={primeraVez ? `/admin/productos/listo?id=${producto.id}` : "/admin/productos"} avisar={!primeraVez}>
       {/* pb: que la barra fija de "Guardar cambios" no tape lo último. */}
       <div className="flex flex-col gap-5 pb-24">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -103,7 +106,7 @@ async function Edicion({
             {[
               ["Sacá la foto", `Tocá «Foto con fondo de ${SITIO.nombre}»: lo de atrás se borra solo.`],
               ["Poné nombre y precio", "Lo demás es opcional: podés completarlo otro día."],
-              ["Mostralo y guardá", "Prendé «Mostrar en la tienda» y tocá «Guardar cambios», abajo de todo."],
+              ["Guardá", "Tocá «Guardar cambios», abajo de todo: aparece solo en la tienda."],
             ].map(([titulo, texto], n) => (
               <li key={titulo} className="flex gap-3">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-noche text-xs font-semibold text-marfil">

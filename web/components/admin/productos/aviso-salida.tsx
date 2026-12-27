@@ -2,9 +2,12 @@
 
 import { AlertDialog, Button } from "@heroui/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, useTransition, type Ref } from "react";
 
 type Salida = { href: string } | "atras";
+
+/** Para irse sin preguntar, después de guardar. */
+export type ControlSalida = { ir: (href: string) => void };
 
 /**
  * Irse de la edición con cambios sin guardar: pregunta antes. Cubre cerrar la pestaña
@@ -16,10 +19,12 @@ type Salida = { href: string } | "atras";
  * Ver claude/web/dashboard.md#guardado-único
  */
 export function AvisoSalida({
+  ref,
   hayCambios,
   guardar,
   descartar,
 }: {
+  ref?: Ref<ControlSalida>;
   hayCambios: boolean;
   /** Devuelve si guardó todo. */
   guardar: () => Promise<boolean>;
@@ -77,17 +82,21 @@ export function AvisoSalida({
     return () => window.removeEventListener("popstate", alVolver);
   }, [hayCambios]);
 
-  function salir() {
-    if (!salida) return;
+  function ir(href: string) {
     const conCentinela = centinela.current;
     saliendo.current = true;
     centinela.current = false;
+    if (conCentinela) router.replace(href);
+    else router.push(href);
+  }
+  useImperativeHandle(ref, () => ({ ir }));
+
+  function salir() {
+    if (!salida) return;
     setSalida(null);
-    if (salida !== "atras") {
-      if (conCentinela) router.replace(salida.href);
-      else router.push(salida.href);
-      return;
-    }
+    if (salida !== "atras") return ir(salida.href);
+    saliendo.current = true;
+    centinela.current = false;
     const aca = window.location.pathname;
     window.history.go(-2);
     // Se entró directo a esta página: no hay a dónde volver.

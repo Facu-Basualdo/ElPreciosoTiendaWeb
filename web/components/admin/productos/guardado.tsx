@@ -4,7 +4,7 @@ import { CircleCheck } from "@gravity-ui/icons";
 import { Button, toast } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { createContext, Fragment, use, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AvisoSalida } from "./aviso-salida";
+import { AvisoSalida, type ControlSalida } from "./aviso-salida";
 
 // Un solo "Guardar" para toda la edición de un producto. Cada sección (datos, bases,
 // descripción) sigue con su propia Server Action, pero no tiene botón: se registra acá
@@ -23,17 +23,36 @@ const Guardado = createContext<Contexto | null>(null);
 // El precio que se está escribiendo en "Nombre y precio", para que las bases muestren
 // "vacío = $ X" con el valor de ahora y no con el último guardado. Contexto aparte: si
 // fuera parte de Guardado, cada tecla re-registraría todas las secciones.
-const PrecioEnVivo = createContext<{ precio: number | null; fijar: (p: number) => void }>({ precio: null, fijar: () => {} });
+// `enBases` va al revés: las bases avisan si todas las que se ofrecen tienen precio propio
+// (entonces el de arriba puede faltar). null = todavía no avisaron.
+const PrecioEnVivo = createContext<{
+  precio: number | null;
+  fijar: (p: number) => void;
+  enBases: boolean | null;
+  fijarEnBases: (v: boolean) => void;
+}>({ precio: null, fijar: () => {}, enBases: null, fijarEnBases: () => {} });
 
 export const usePrecioEnVivo = () => use(PrecioEnVivo);
 
-export function ProveedorGuardado({ children }: { children: React.ReactNode }) {
+export function ProveedorGuardado({
+  destino,
+  avisar = true,
+  children,
+}: {
+  /** A dónde va "Guardar cambios" cuando salió todo bien. */
+  destino: string;
+  /** Mostrar el aviso de guardado (no hace falta si `destino` ya lo dice). */
+  avisar?: boolean;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const secciones = useRef(new Map<string, { orden: number; guardar: Guardar }>());
   const [sucias, setSucias] = useState<ReadonlySet<string>>(new Set());
   const [pendiente, iniciar] = useTransition();
   const [precio, setPrecio] = useState<number | null>(null);
-  const precioEnVivo = useMemo(() => ({ precio, fijar: setPrecio }), [precio]);
+  const [enBases, setEnBases] = useState<boolean | null>(null);
+  const precioEnVivo = useMemo(() => ({ precio, fijar: setPrecio, enBases, fijarEnBases: setEnBases }), [precio, enBases]);
+  const salida = useRef<ControlSalida>(null);
 
   const registrar = useCallback((id: string, orden: number, guardar: Guardar) => {
     secciones.current.set(id, { orden, guardar });
@@ -60,22 +79,28 @@ export function ProveedorGuardado({ children }: { children: React.ReactNode }) {
   // hay que remontar las secciones, o al volver al producto seguirían los cambios.
   const [version, setVersion] = useState(0);
 
-  async function guardarTodo(): Promise<boolean> {
+  async function guardarTodo(conAviso = true): Promise<boolean> {
     const pendientes = [...secciones.current.entries()]
       .filter(([id]) => sucias.has(id))
       .sort(([, a], [, b]) => a.orden - b.orden);
     for (const [, s] of pendientes) if (!(await s.guardar())) return false;
-    toast.success("Listo, quedó guardado");
+    if (conAviso) toast.success("Listo, quedó guardado");
     router.refresh();
     return true;
   }
+
+  // Sale por AvisoSalida, que sabe si hay que reemplazar la entrada que sumó al historial.
+  const guardarYSalir = () =>
+    iniciar(async () => {
+      if (await guardarTodo(avisar)) salida.current?.ir(destino);
+    });
 
   return (
     <Guardado value={valor}>
       <PrecioEnVivo value={precioEnVivo}>
         <Fragment key={version}>{children}</Fragment>
       </PrecioEnVivo>
-      <AvisoSalida hayCambios={hayCambios} guardar={guardarTodo} descartar={() => setVersion((v) => v + 1)} />
+      <AvisoSalida ref={salida} hayCambios={hayCambios} guardar={guardarTodo} descartar={() => setVersion((v) => v + 1)} />
       {/* Fija abajo: en el celular el botón queda siempre a mano del pulgar. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <div className="mx-auto flex max-w-[1800px] items-center justify-end gap-3 px-4 py-3 sm:px-6">
@@ -92,7 +117,7 @@ export function ProveedorGuardado({ children }: { children: React.ReactNode }) {
               </>
             )}
           </p>
-          <Button isPending={pendiente} isDisabled={!hayCambios} onPress={() => iniciar(async () => void (await guardarTodo()))}>
+          <Button isPending={pendiente} isDisabled={!hayCambios} onPress={guardarYSalir}>
             Guardar cambios
           </Button>
         </div>

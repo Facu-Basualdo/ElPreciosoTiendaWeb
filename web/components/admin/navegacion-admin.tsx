@@ -99,7 +99,7 @@ export function BarraInferior({ avisoPedidos }: { avisoPedidos: React.ReactNode 
 function BarraConRuta(props: { avisoPedidos: React.ReactNode }) {
   const ruta = usePathname();
   // Editando un producto, ese lugar es de "Guardar cambios" (y arriba está "← Productos").
-  if (/^\/admin\/productos\/./.test(ruta)) return null;
+  if (/^\/admin\/productos\/(?!listo$)./.test(ruta)) return null;
   return <Barra ruta={ruta} {...props} />;
 }
 

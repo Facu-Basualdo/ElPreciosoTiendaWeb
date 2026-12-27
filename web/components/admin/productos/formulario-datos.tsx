@@ -27,7 +27,7 @@ export function FormularioDatos({
   grupos: GrupoAdmin[];
   /** Para avisar qué falta antes de mostrarlo en la tienda. */
   cantidadFotos: number;
-  /** Alguna base tiene precio propio: entonces el precio de arriba puede quedar en 0. */
+  /** Todas las bases que se ofrecen tienen precio propio: entonces el de arriba puede quedar en 0. */
   precioEnBases: boolean;
 }) {
   const nombreInicial = producto.nombre === NOMBRE_BORRADOR ? "" : producto.nombre;
@@ -36,10 +36,28 @@ export function FormularioDatos({
   const [precioAnterior, setPrecioAnterior] = useState<number | null>(producto.precioAnterior);
   const [categoriaId, setCategoriaId] = useState<string | null>(producto.categoriaId);
   const { setCategoriaId: avisarCategoria } = useCategoriaProducto();
-  const [publicado, setPublicado] = useState(producto.publicado);
   const [etiquetas, setEtiquetas] = useState(producto.etiquetas);
-  const { fijar: avisarPrecio } = usePrecioEnVivo();
+  const { fijar: avisarPrecio, enBases } = usePrecioEnVivo();
   useEffect(() => avisarPrecio(Math.round(precio || 0)), [precio, avisarPrecio]);
+
+  // Al completarse (nombre, foto y precio) se muestra solo en la tienda. Uno que ya estaba
+  // completo y oculto lo ocultó ella: ése no se prende. Lo que toque en el interruptor manda.
+  // `leido`: con cada guardado (acá o desde el listado) se vuelve a decidir con lo guardado.
+  const estabaIncompleto = !nombreInicial || cantidadFotos === 0 || !(producto.precio > 0 || precioEnBases);
+  const [leido, setLeido] = useState(producto.actualizadoEn);
+  const [incompleto, setIncompleto] = useState(estabaIncompleto);
+  const [elegido, setElegido] = useState<boolean | null>(null);
+  if (leido !== producto.actualizadoEn) {
+    setLeido(producto.actualizadoEn);
+    setIncompleto(estabaIncompleto);
+    setElegido(null);
+  }
+  const faltan = [
+    !nombre.trim() && "el nombre",
+    cantidadFotos === 0 && "una foto",
+    !precio && !(enBases ?? precioEnBases) && "el precio",
+  ].filter((x): x is string => !!x);
+  const publicado = elegido ?? (producto.publicado || (incompleto && faltan.length === 0));
 
   // Contra las props (no contra el primer render): después de guardar, el refresh trae
   // los valores nuevos y la sección vuelve a quedar limpia aunque no se remonte.
@@ -83,13 +101,13 @@ export function FormularioDatos({
   }
   useSeccionGuardable("datos", 1, sucio, guardar);
 
-  // Lo que le falta para verse bien en la tienda. No bloquea: sólo avisa.
-  const faltan = [
-    !nombre.trim() && "el nombre",
-    cantidadFotos === 0 && "una foto",
-    !precio && !precioEnBases && "el precio (sin precio se muestra «Precio a consultar»)",
-  ].filter(Boolean) as string[];
+  // Lo que le falta no bloquea: sólo avisa.
   const listaFaltan = enLista(faltan);
+  const estado = publicado
+    ? `${producto.publicado ? "La gente lo ve en el catálogo." : "Al guardar, aparece en la tienda."}${listaFaltan && ` Le falta ${listaFaltan}.`}`
+    : listaFaltan
+      ? `Todavía no se ve en la tienda: le falta ${listaFaltan}. Al completarlo y guardar, aparece solo.`
+      : "Oculto: sólo lo ves vos acá.";
 
   return (
     <Seccion id="datos" titulo="Nombre y precio">
@@ -175,7 +193,7 @@ export function FormularioDatos({
         </Disclosure>
 
         <div className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-4 md:col-span-2">
-          <Switch isSelected={publicado} onChange={setPublicado}>
+          <Switch isSelected={publicado} onChange={setElegido}>
             <Switch.Content>
               <Switch.Control>
                 <Switch.Thumb />
@@ -183,10 +201,7 @@ export function FormularioDatos({
               <Label className="font-medium">Mostrar en la tienda</Label>
             </Switch.Content>
           </Switch>
-          <p className="text-sm text-muted">
-            {publicado ? "La gente lo ve en el catálogo." : "Oculto: sólo lo ves vos acá."}
-            {listaFaltan && (publicado ? ` Le falta ${listaFaltan}.` : ` Antes de mostrarlo, falta ${listaFaltan}.`)}
-          </p>
+          <p className="text-sm text-muted">{estado}</p>
         </div>
       </Form>
     </Seccion>
