@@ -180,7 +180,7 @@ export function FormularioDatos({
           <Disclosure.Heading>
             <Disclosure.Trigger className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium">
               <span>
-                Dije, colores, fecha patria… <span className="font-normal text-muted">(opcional: ayudan a encontrarlo)</span>
+                Fecha patria, tipo de cinta, dije, colores… <span className="font-normal text-muted">(opcional: ayudan a encontrarlo)</span>
               </span>
               <Disclosure.Indicator />
             </Disclosure.Trigger>

@@ -19,7 +19,8 @@ begin
     ('base', 'Base', 1, true, true, 'Paperclip', false),
     ('fecha', 'Fecha patria', 2, false, true, 'Calendar', false),
     ('dije', 'Dije', 3, false, true, 'Star', false),
-    ('color', 'Colores', 4, false, true, 'Palette', true);
+    ('color', 'Colores', 4, false, true, 'Palette', true),
+    ('cinta', 'Tipo de cinta', 5, false, true, 'Layers', false);
 
   insert into public.etiquetas (grupo_id, valor, orden, color_hex)
   select g.id, e.valor, e.orden, e.color_hex
@@ -45,11 +46,15 @@ begin
     ('dije', 'Pelota', 8, null),
     ('color', 'Celeste', 0, '#74acdf'),
     ('color', 'Blanco', 1, '#ffffff'),
-    ('color', 'Dorado', 2, '#fcbf49')
+    ('color', 'Dorado', 2, '#fcbf49'),
+    ('cinta', 'Raso', 0, null),
+    ('cinta', 'Gross', 1, null),
+    ('cinta', 'Organza', 2, null),
+    ('cinta', 'Terciopelo', 3, null)
   ) as e (grupo, valor, orden, color_hex)
   join public.grupos_etiqueta g on g.slug = e.grupo;
 
-  -- Todas las categorías piden los cuatro grupos.
+  -- Todas las categorías piden los cinco grupos.
   insert into public.categoria_grupos (categoria_id, grupo_id)
   select c.id, g.id from public.categorias c cross join public.grupos_etiqueta g;
 end;

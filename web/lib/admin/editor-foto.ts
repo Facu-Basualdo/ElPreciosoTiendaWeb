@@ -46,6 +46,15 @@ export const FONDOS: readonly Fondo[] = [
     sombra: { color: "rgba(3, 8, 16, 0.6)", difuminado: 46, caida: 22 },
   },
   {
+    id: "cinta-blanca",
+    nombre: "Cinta blanca",
+    archivo: "/marca/fondo-cinta-blanca.webp",
+    // El mismo dibujo que "Cinta": la misma zona.
+    zona: { x: 0.225, y: 0.2552, ancho: 0.74, alto: 0.6248 },
+    // Es lo que despega del blanco las partes blancas del prendedor.
+    sombra: { color: "rgba(14, 27, 44, 0.36)", difuminado: 34, caida: 18 },
+  },
+  {
     id: "corazones",
     nombre: "Corazones",
     archivo: "/marca/fondo-corazones.webp",

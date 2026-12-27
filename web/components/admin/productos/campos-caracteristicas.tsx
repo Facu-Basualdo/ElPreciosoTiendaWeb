@@ -5,7 +5,7 @@ import type { EtiquetaAdmin, GrupoAdmin } from "@/lib/admin/productos";
 import { useGruposPermitidos } from "./categoria-producto";
 import { SelectorEtiquetas } from "./selector-etiquetas";
 
-// Características (fecha patria, dije, colores…) dentro del formulario de Datos: se
+// Características (fecha patria, dije, colores, tipo de cinta…) dentro del formulario de Datos: se
 // guardan con "Guardar cambios" (guardado único). La base va en Bases: la base rechaza etiquetas de
 // grupos de variante en producto_etiquetas. Ver claude/web/dashboard.md#productos
 export function CamposCaracteristicas({

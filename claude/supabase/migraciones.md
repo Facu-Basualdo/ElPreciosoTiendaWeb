@@ -59,7 +59,7 @@ columnas viejas y el error aparece en runtime. Las **columnas generadas** (por e
 
 `supabase/seed.sql` es un único bloque `do $seed$ … $seed$` idempotente (no hace nada
 si ya hay categorías) con **sólo la taxonomía inicial**: las cuatro categorías, los
-grupos Base (el único de variante), Fecha patria, Dije y Colores, sus etiquetas y
+grupos Base (el único de variante), Fecha patria, Dije, Colores y Tipo de cinta, sus etiquetas y
 `categoria_grupos`. No hay productos ni datos de demo: los carga la dueña desde el
 panel. Lo corre `supabase db reset` en local; en el proyecto se aplicó una vez con
 `db query -f supabase/seed.sql --yes`. Se escribe a mano.

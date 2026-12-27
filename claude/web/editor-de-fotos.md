@@ -3,7 +3,7 @@
 [← Índice web](INDICE.md)
 
 Las fotos del catálogo son el prendedor sobre un fondo de la marca, a elegir entre
-[tres](#fondos). La dueña las arma desde el celular con **"Foto con fondo de El Precioso"** en la galería
+[cuatro](#fondos). La dueña las arma desde el celular con **"Foto con fondo de El Precioso"** en la galería
 del producto (`components/admin/editor-foto.tsx`, funciones en `lib/admin/editor-foto.ts`):
 
 1. **Sacar foto** (`FileTrigger` con `defaultCamera="environment"`) o elegir de la galería.
@@ -31,6 +31,7 @@ queda para la próxima foto (`localStorage`, `el-precioso:fondo-foto`).
 |---|---|---|
 | Bandera | `plantilla.webp` (98 KB) | `plantilla.png` (2,3 MB) es el original: si cambia, regenerar el WebP a partir de él |
 | Cinta | `fondo-cinta.webp` | La tarjeta de presentación. Fuente: `web/scripts/fondos/cinta.html` |
+| Cinta blanca | `fondo-cinta-blanca.webp` | La misma en blanco. Fuente: el mismo `cinta.html`, abierto con `#blanca` al final |
 | Corazones | `fondo-corazones.webp` | Pincelada celeste con corazones. Fuente: `web/scripts/fondos/corazones.html` |
 
 - **La `zona` tiene que quedar entre los px 490 y 1690 de alto**: es lo que recorta el
