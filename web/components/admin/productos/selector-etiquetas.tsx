@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { crearEtiqueta } from "@/app/admin/(panel)/productos/acciones";
 import type { EtiquetaAdmin, GrupoAdmin } from "@/lib/admin/productos";
 import { slugify } from "@/lib/slug";
+import { useComboAgregar } from "../usar-combo-agregar";
 
 const CREAR = "__crear__";
 // Con pocas opciones (las bases, las fechas patrias) se ven todas como botones para tocar:
@@ -45,26 +46,25 @@ export function SelectorEtiquetas({
   const agregar = (id: string) => onChange(unica ? [id] : [...seleccionadas, id]);
   const pocas = grupo.etiquetas.length <= POCAS;
 
-  function elegir(clave: string | number | null) {
-    if (clave === null) return;
+  const combo = useComboAgregar((clave) => {
+    setTexto("");
     if (clave === CREAR) {
       const valor = texto.trim();
       iniciar(async () => {
         const r = await crearEtiqueta(grupo.id, valor);
         if (!r.ok) {
           toast.danger(r.error);
+          setTexto(valor); // Para reintentar sin escribirlo de nuevo.
           return;
         }
         const nueva = { id: r.datos.id, valor: r.datos.valor, slug: r.datos.slug, orden: 999, colorHex: null };
         if (r.datos.creada) onEtiquetaCreada(grupo.id, nueva);
         if (!seleccionadas.includes(nueva.id)) agregar(nueva.id);
-        setTexto("");
       });
       return;
     }
-    agregar(String(clave));
-    setTexto("");
-  }
+    agregar(clave);
+  });
 
   return (
     <div className="flex flex-col gap-2">
@@ -111,8 +111,7 @@ export function SelectorEtiquetas({
         aria-label={`Agregar ${grupo.nombre.toLowerCase()}`}
         inputValue={texto}
         onInputChange={setTexto}
-        selectedKey={null}
-        onSelectionChange={elegir}
+        {...combo}
         // El filtrado lo hacemos nosotros (por texto y por slug) y el ítem "Crear" tiene
         // que quedar siempre visible.
         defaultFilter={() => true}

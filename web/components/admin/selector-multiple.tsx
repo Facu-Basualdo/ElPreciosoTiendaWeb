@@ -2,6 +2,7 @@
 
 import { ComboBox, Input, Label, ListBox, Tag, TagGroup } from "@heroui/react";
 import { useMemo, useState } from "react";
+import { useComboAgregar } from "./usar-combo-agregar";
 
 const MAX_OPCIONES = 50;
 
@@ -28,6 +29,10 @@ export function SelectorMultiple({
   const visibles = opciones
     .filter((o) => !seleccionadas.includes(o.id) && (!buscado || o.nombre.toLowerCase().includes(buscado)))
     .slice(0, MAX_OPCIONES);
+  const combo = useComboAgregar((id) => {
+    onChange([...seleccionadas, id]);
+    setTexto("");
+  });
 
   return (
     <div className="flex flex-col gap-2">
@@ -48,12 +53,7 @@ export function SelectorMultiple({
         aria-label={`Agregar: ${etiqueta.toLowerCase()}`}
         inputValue={texto}
         onInputChange={setTexto}
-        selectedKey={null}
-        onSelectionChange={(clave) => {
-          if (clave === null) return;
-          onChange([...seleccionadas, String(clave)]);
-          setTexto("");
-        }}
+        {...combo}
         // Filtramos acá (y cortamos a MAX_OPCIONES): la lista de productos puede ser larga.
         defaultFilter={() => true}
         allowsEmptyCollection

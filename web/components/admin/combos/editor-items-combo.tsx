@@ -8,6 +8,7 @@ import { guardarItemsCombo } from "@/app/admin/(panel)/combos/acciones";
 import type { ItemComboAdmin, ProductoParaCombo } from "@/lib/admin/combos";
 import { formatearPrecio } from "@/lib/formato";
 import { Seccion } from "../seccion";
+import { useComboAgregar } from "../usar-combo-agregar";
 
 /**
  * Productos del combo y sus cantidades. El orden importa: es el orden en que la tienda
@@ -34,6 +35,11 @@ export function EditorItemsCombo({
   const opciones = productos
     .filter((p) => !items.some((i) => i.productoId === p.id) && (!buscado || p.nombre.toLowerCase().includes(buscado)))
     .slice(0, 50);
+  const combo = useComboAgregar((productoId) => {
+    if (items.length >= 10) return void toast.danger("Hasta 10 productos distintos.");
+    setItems((xs) => [...xs, { productoId, cantidad: 1 }]);
+    setTexto("");
+  });
   // Vista previa para el admin; la tienda muestra lo que calcula buscar_combos.
   const separado = items.reduce((s, i) => s + (porId.get(i.productoId)?.precio ?? 0) * i.cantidad, 0);
   const cambio = JSON.stringify(items) !== JSON.stringify(inicial);
@@ -130,13 +136,7 @@ export function EditorItemsCombo({
         aria-label="Agregar producto al combo"
         inputValue={texto}
         onInputChange={setTexto}
-        selectedKey={null}
-        onSelectionChange={(clave) => {
-          if (clave === null) return;
-          if (items.length >= 10) return void toast.danger("Hasta 10 productos distintos.");
-          setItems((xs) => [...xs, { productoId: String(clave), cantidad: 1 }]);
-          setTexto("");
-        }}
+        {...combo}
         defaultFilter={() => true}
         allowsEmptyCollection
       >

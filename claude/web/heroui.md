@@ -74,6 +74,11 @@ server components.
 | tabla de datos | `Table` |
 | `<img>` | `next/image` (HeroUI no tiene `Image`) |
 
+**`ComboBox` que agrega a una lista** (lo elegido va a chips, no al campo): usar
+`useComboAgregar` (`components/admin/usar-combo-agregar.ts`). Con `selectedKey={null}` fijo el
+menú no se cierra nunca al elegir, porque React Aria lo cierra sólo si la clave cambia; y si el
+texto se vacía después de cerrar, se reabre.
+
 ## Excepciones: lo que HeroUI no trae
 
 | Necesidad | Librería | Dónde |
