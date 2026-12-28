@@ -100,6 +100,22 @@ export function prepararFoto(img: HTMLImageElement): HTMLCanvasElement {
   return lienzo;
 }
 
+/** Parte transparente desde la que una foto cuenta como ya recortada. */
+const MINIMO_TRANSPARENTE = 0.02;
+
+/**
+ * Si la foto ya viene sin fondo (un PNG de Photoroom o similar): va directo sobre el fondo de
+ * la marca, sin pasar por el modelo. Un JPG nunca tiene transparencia.
+ */
+export function yaRecortada(foto: HTMLCanvasElement): boolean {
+  const ctx = foto.getContext("2d");
+  if (!ctx) return false;
+  const { data } = ctx.getImageData(0, 0, foto.width, foto.height);
+  let transparentes = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i] <= 12) transparentes++;
+  return transparentes > (data.length / 4) * MINIMO_TRANSPARENTE;
+}
+
 /** Queda vivo entre foto y foto, con el modelo ya cargado. */
 let trabajador: Worker | null = null;
 /** Se apaga si la placa de video no pudo (poca memoria) y el procesador sí. */

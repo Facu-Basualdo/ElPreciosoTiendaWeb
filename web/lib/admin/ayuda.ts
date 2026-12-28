@@ -31,6 +31,7 @@ export const AYUDA = {
     href: "/admin/productos",
     pasos: [
       { titulo: "Sacá la foto", texto: "Entrá al producto y tocá el botón «Foto con fondo de El Precioso». Apoyalo sobre una tela lisa bordó (no blanca, gris ni celeste) y con buena luz: lo de atrás y la sombra se borran solos." },
+      { titulo: "Si no la recorta bien", texto: "En la misma pantalla tocá «Abrir Photoroom», recortala ahí y bajala como PNG con el fondo transparente. Después volvé, tocá «Ya la tengo recortada» y elegila: queda con el fondo de la marca." },
       { titulo: "Elegí el fondo", texto: "Bandera, Cinta, Cinta blanca o Corazones. Tocá cada uno para ver cómo queda; el que elijas queda puesto para la próxima foto." },
       { titulo: "Acomodala", texto: "Arrastrá con un dedo para moverlo y usá dos dedos para agrandar o girar. Cuando te guste, tocá «Guardar foto»." },
       { titulo: "La foto principal", texto: "La primera es la que se ve en el catálogo. Para cambiarla, tocá «Usar como principal» en otra." },

@@ -41,6 +41,21 @@ queda para la próxima foto (`localStorage`, `el-precioso:fondo-foto`).
 - Los `.html` de `scripts/fondos/` son autocontenidos: abrir a 1080×1920, capturar y
   pasar la captura a WebP.
 
+## Foto ya recortada
+
+Cuando el recorte propio no alcanza, la salida es recortar en Photoroom y traer el PNG:
+**"Ya la tengo recortada"** (con "Abrir Photoroom" al lado) sólo le pone el fondo de la marca.
+
+- **Se detecta por la transparencia** (`yaRecortada`: más de 2 % de píxeles transparentes), en
+  cualquiera de los botones: no baja el modelo ni pasa por `separarTela` y arranca sin refuerzo.
+- Por "Ya la tengo recortada", una foto sin transparencia (JPG, o PNG con fondo blanco) se
+  rechaza con el motivo; no se manda al modelo.
+- `conFondo` es `null`: no hay foto entera a la que volver y "Quitar lo que hay detrás" no se muestra.
+- Si hay que agrandarla más de 1,6 veces para llenar la zona, avisa que se va a ver borrosa.
+- **La API de Photoroom no está integrada**: es paga (US$ 0,02 por imagen; sus ejemplos arrancan
+  en US$ 20 por mes por 1000, sin acumular; diciembre de 2026) y la clave es secreta, así que
+  necesitaría un paso por el servidor. La prueba gratis sale con marca de agua.
+
 ## Fondo de color
 
 **Las fotos se sacan sobre tela lisa bordó.** El modelo solo dejaba la sombra negra y un

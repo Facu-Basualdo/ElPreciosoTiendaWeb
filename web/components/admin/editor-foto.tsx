@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowRotateLeft, Camera, Picture } from "@gravity-ui/icons";
+import { ArrowRotateLeft, ArrowUpRightFromSquare, Camera, Picture, Scissors } from "@gravity-ui/icons";
 import { Button, Disclosure, Label, Modal, ProgressBar, Slider, Switch, toast, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import Image from "next/image";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { FileTrigger } from "react-aria-components";
@@ -20,6 +21,7 @@ import {
   reforzarRecorte,
   SIN_AJUSTES,
   transformacionInicial,
+  yaRecortada,
   type Ajustes,
   type FondoCargado,
   type Transformacion,
@@ -28,6 +30,9 @@ import { cargarImagen, FOTOS_ACEPTADAS } from "@/lib/admin/imagenes";
 import { subirWebp } from "@/lib/admin/subir-imagen";
 import { SITIO } from "@/lib/sitio";
 import type { ImagenSubida } from "./subida-imagen";
+
+/** Recorta mejor que el editor; su API es paga, así que se usa a mano. Ver la nota. */
+const URL_PHOTOROOM = "https://www.photoroom.com/es/tools/background-remover";
 
 // Se recuerda el último fondo elegido: lo normal es cargar varias fotos seguidas iguales.
 const CLAVE_FONDO = "el-precioso:fondo-foto";
@@ -40,6 +45,9 @@ function fondoRecordado(): string {
   }
   return FONDOS[0].id;
 }
+
+/** Un recorte que hay que agrandar más que esto para llenar el fondo se ve borroso. */
+const AGRANDADO_MAXIMO = 1.6;
 
 /**
  * Foto del celular → sin fondo → sobre un fondo de la marca, como las del catálogo.
@@ -67,8 +75,13 @@ export function EditorFoto({
   );
 }
 
-/** `refuerzo`: con el que arranca esta foto (nada si se recortó por color: ya sale justo). */
-type Bases = { sinFondo: HTMLCanvasElement | null; conFondo: HTMLCanvasElement; refuerzo: number };
+/**
+ * `refuerzo`: con el que arranca esta foto (nada si se recortó por color: ya sale justo).
+ * `conFondo`: null si la foto ya vino recortada (no hay fondo al que volver).
+ */
+type Bases =
+  | { sinFondo: HTMLCanvasElement | null; conFondo: HTMLCanvasElement; refuerzo: number }
+  | { sinFondo: HTMLCanvasElement; conFondo: null; refuerzo: number };
 
 function Dialogo({
   carpeta,
@@ -104,8 +117,8 @@ function Dialogo({
   const imagenFondo = imagenes[fondo.id];
   const fondoCargado = useMemo(() => (imagenFondo ? { fondo, imagen: imagenFondo } : null), [fondo, imagenFondo]);
 
-  const sinFondo = !!(usarSinFondo && bases?.sinFondo);
-  const base = bases ? (sinFondo && bases.sinFondo ? bases.sinFondo : bases.conFondo) : null;
+  const base = bases ? ((usarSinFondo ? bases.sinFondo : null) ?? bases.conFondo ?? bases.sinFondo) : null;
+  const sinFondo = !!base && base === bases?.sinFondo;
   // Refuerzo y ajustes recorren cada píxel: se calculan con el valor diferido para no trabar el slider.
   const ajustesDiferidos = useDeferredValue(ajustes);
   const refuerzoDiferido = useDeferredValue(refuerzo);
@@ -126,15 +139,38 @@ function Dialogo({
     }
   }
 
-  async function procesar(archivos: FileList | null) {
+  function empezar(nuevas: Bases) {
+    setBases(nuevas);
+    setUsarSinFondo(!!nuevas.sinFondo);
+    setAjustes(SIN_AJUSTES);
+    setRefuerzo(nuevas.refuerzo);
+    const objeto = nuevas.sinFondo ?? nuevas.conFondo;
+    if (objeto) setT(transformacionInicial(objeto, fondo));
+  }
+
+  /** `recortada`: eligió "Ya la tengo recortada", así que tiene que venir sin fondo. */
+  async function procesar(archivos: FileList | null, recortada = false) {
     const archivo = archivos?.[0];
     if (!archivo) return;
-    setProcesando(true);
+    // La recortada no espera al modelo: sin el cartel de "Recortando…".
+    setProcesando(!recortada);
     setProgreso(null);
     try {
       const img = await cargarImagen(archivo);
       const foto = prepararFoto(img);
       URL.revokeObjectURL(img.src);
+      if (yaRecortada(foto)) {
+        const sinFondo = recortarTransparencia(foto);
+        if (transformacionInicial(sinFondo, fondo).escala > AGRANDADO_MAXIMO) {
+          toast("Esa foto es muy chica: se va a ver borrosa. Si podés, bajala más grande.");
+        }
+        empezar({ sinFondo, conFondo: null, refuerzo: 0 });
+        return;
+      }
+      if (recortada) {
+        toast.danger("Esa foto todavía tiene fondo. Bajala de Photoroom como PNG, con el fondo transparente (a cuadritos), y elegila de nuevo.");
+        return;
+      }
       const conFondo = recortarTransparencia(foto);
       let sinFondo: HTMLCanvasElement | null = null;
       let refuerzo = REFUERZO_INICIAL;
@@ -146,11 +182,7 @@ function Dialogo({
         console.error("Quitar fondo:", e);
         toast.danger("No se pudo quitar el fondo. Fijate que haya internet y volvé a elegir la foto, o seguí con la foto entera.");
       }
-      setBases({ sinFondo, conFondo, refuerzo });
-      setUsarSinFondo(!!sinFondo);
-      setAjustes(SIN_AJUSTES);
-      setRefuerzo(refuerzo);
-      setT(transformacionInicial(sinFondo ?? conFondo, fondo));
+      empezar({ sinFondo, conFondo, refuerzo });
     } catch {
       toast.danger("Esa foto no se pudo abrir. Probá con otra.");
     } finally {
@@ -273,15 +305,17 @@ function Dialogo({
                           onCambiar={(saturacion) => setAjustes((a) => ({ ...a, saturacion }))}
                         />
                         <Interruptor valor={sombra} onCambiar={setSombra} etiqueta="Sombra suave" />
-                        <Interruptor
-                          valor={usarSinFondo && !!bases.sinFondo}
-                          deshabilitado={!bases.sinFondo}
-                          onCambiar={(v) => {
-                            setUsarSinFondo(v);
-                            setT(transformacionInicial(v && bases.sinFondo ? bases.sinFondo : bases.conFondo, fondo));
-                          }}
-                          etiqueta="Quitar lo que hay detrás del prendedor"
-                        />
+                        {bases.conFondo && (
+                          <Interruptor
+                            valor={sinFondo}
+                            deshabilitado={!bases.sinFondo}
+                            onCambiar={(v) => {
+                              setUsarSinFondo(v);
+                              setT(transformacionInicial(v && bases.sinFondo ? bases.sinFondo : bases.conFondo, fondo));
+                            }}
+                            etiqueta="Quitar lo que hay detrás del prendedor"
+                          />
+                        )}
                       </Disclosure.Body>
                     </Disclosure.Content>
                   </Disclosure>
@@ -356,7 +390,7 @@ function PasoElegir({
 }: {
   procesando: boolean;
   progreso: number | null;
-  onElegir: (archivos: FileList | null) => void;
+  onElegir: (archivos: FileList | null, recortada?: boolean) => void;
 }) {
   if (procesando) {
     return (
@@ -393,19 +427,37 @@ function PasoElegir({
         ))}
       </ol>
       <div className="flex flex-col gap-3">
-        <FileTrigger acceptedFileTypes={["image/*"]} defaultCamera="environment" onSelect={onElegir}>
+        <FileTrigger acceptedFileTypes={["image/*"]} defaultCamera="environment" onSelect={(a) => onElegir(a)}>
           <Button size="lg" fullWidth>
             <Camera />
             Sacar la foto ahora
           </Button>
         </FileTrigger>
-        <FileTrigger acceptedFileTypes={FOTOS_ACEPTADAS} onSelect={onElegir}>
+        <FileTrigger acceptedFileTypes={FOTOS_ACEPTADAS} onSelect={(a) => onElegir(a)}>
           <Button size="lg" variant="outline" fullWidth>
             <Picture />
             Usar una que ya saqué
           </Button>
         </FileTrigger>
       </div>
+      <section aria-labelledby="titulo-recortada" className="flex flex-col gap-3 rounded-xl border border-border p-4 text-foreground">
+        <h3 id="titulo-recortada" className="text-base font-medium">
+          ¿No la recorta bien?
+        </h3>
+        <p className="text-sm text-muted">
+          Recortala en Photoroom, bajala como PNG con el fondo transparente y elegila acá: sólo le ponemos el fondo de {SITIO.nombre}.
+        </p>
+        <a href={URL_PHOTOROOM} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "ghost", fullWidth: true })}>
+          <ArrowUpRightFromSquare />
+          Abrir Photoroom
+        </a>
+        <FileTrigger acceptedFileTypes={FOTOS_ACEPTADAS} onSelect={(a) => onElegir(a, true)}>
+          <Button variant="outline" fullWidth>
+            <Scissors />
+            Ya la tengo recortada
+          </Button>
+        </FileTrigger>
+      </section>
     </div>
   );
 }
