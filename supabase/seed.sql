@@ -12,7 +12,9 @@ begin
     ('escarapelas', 'Escarapelas', 1),
     ('prendedores', 'Prendedores', 2),
     ('personalizados', 'Personalizados', 3),
-    ('packs', 'Packs', 4);
+    ('packs', 'Packs', 4),
+    ('monos', 'Moños', 5),
+    ('llaveros', 'Llaveros', 6);
 
   -- La base (cómo se prende) es la variante: cada una tiene su propio precio.
   insert into public.grupos_etiqueta (slug, nombre, orden, es_variante, visible_en_ficha, icono, con_color) values
